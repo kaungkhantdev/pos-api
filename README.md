@@ -1,0 +1,105 @@
+# Astronity POS API
+
+Spring Boot backend for Astronity POS, a point-of-sale system for restaurants and coffee shops. One API serves both business types; the difference comes from `stores.business_type` in the database.
+
+## Tech stack
+
+| | |
+|---|---|
+| Language | Java 21 |
+| Framework | Spring Boot 4.1 (Web MVC, Data JPA, Security) |
+| Database | MySQL, migrations with Flyway |
+| API docs | springdoc-openapi (Swagger UI) |
+| Build | Maven (wrapper included) |
+
+## Prerequisites
+
+- JDK 21 or newer
+- MySQL 8 running locally
+
+You don't need Maven installed; use `./mvnw`.
+
+## Getting started
+
+1. Create the database:
+
+   ```sql
+   CREATE DATABASE pos CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+
+2. Set the connection in `src/main/resources/application.properties`, or with environment variables so passwords stay out of git:
+
+   ```properties
+   spring.datasource.url=jdbc:mysql://localhost:3306/pos
+   spring.datasource.username=${DB_USERNAME}
+   spring.datasource.password=${DB_PASSWORD}
+   spring.jpa.hibernate.ddl-auto=validate
+   ```
+
+3. Run the app:
+
+   ```bash
+   ./mvnw spring-boot:run
+   ```
+
+   Flyway applies any pending migrations on startup. The API runs on http://localhost:8080.
+
+4. Open the API docs at http://localhost:8080/swagger-ui.html.
+
+## Common commands
+
+| Command | What it does |
+|---|---|
+| `./mvnw spring-boot:run` | Start the app |
+| `./mvnw test` | Run the tests |
+| `./mvnw clean package` | Build `target/pos-0.0.1-SNAPSHOT.jar` |
+| `java -jar target/pos-0.0.1-SNAPSHOT.jar` | Run the built jar |
+
+## Project structure
+
+Code is grouped by feature, then by layer:
+
+```
+src/main/java/com/astronity/pos/
+├── PosApplication.java
+├── common/          ← config, exception handling, audit, number generators
+├── auth/            ← users, roles, permissions, login
+├── store/           ← store settings, printers, payment methods
+├── menu/            ← categories, products, modifiers
+├── table/           ← dining tables, merge and transfer
+├── order/           ← orders and order items
+├── payment/         ← payments and receipts
+├── kitchen/         ← stations and kitchen tickets
+├── customer/        ← customers
+├── inventory/       ← ingredients, recipes, stock movements
+└── report/          ← dashboard and reports
+```
+
+Each feature has the same sub-packages:
+
+```
+order/
+├── controller/      OrderController          ← REST endpoints, DTOs in and out
+├── service/         OrderService             ← interface
+│   └── impl/        OrderServiceImpl         ← business rules
+├── repository/      OrderRepository          ← Spring Data JPA
+├── entity/          Order, OrderItem         ← JPA entities
+├── dto/             CreateOrderRequest, OrderResponse
+└── mapper/          OrderMapper              ← entity ↔ DTO
+```
+
+## Conventions
+
+- **Controllers never return entities**, only DTOs.
+- **Business rules live in services.** Controllers and other features inject the service interface, never the `Impl`.
+- **Features talk through services.** A feature never uses another feature's repository or entities directly.
+- **Database changes go through Flyway**, as new files in `src/main/resources/db/migration/` (`V1__init.sql`, `V2__…`). Never edit an applied migration or change the database by hand.
+- **Every migration also updates the ERD** in `pos-docs`.
+
+## Documentation
+
+The `pos-docs` repository has the design behind this API:
+
+- `erd.md`: every table, column and relationship
+- `flowcharts/`: business flows such as ordering, payment, split bill and stock
+- `project-structure/`: how the backend and frontend are organised
