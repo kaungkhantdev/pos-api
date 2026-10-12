@@ -16,7 +16,7 @@ CREATE TABLE stores (
     auto_print_receipt  BOOLEAN       NOT NULL DEFAULT FALSE,
     open_drawer_on_cash BOOLEAN       NOT NULL DEFAULT FALSE,
 
-    PRIMARY KEY (id),
+    PRIMARY KEY (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- Payment Method

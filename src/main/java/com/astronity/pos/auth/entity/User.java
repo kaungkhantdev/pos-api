@@ -24,15 +24,15 @@ public class User {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String name;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(name = "password_hash", nullable = false, columnDefinition = "TEXT")
     private String passwordHash;
 
-    @Column(nullable = false)
+    @Column(name="username", nullable = false)
     private String userName;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "ENUM('active', 'disabled')")
-    private UserStatus userStatus = UserStatus.active;
+    private UserStatus status = UserStatus.active;
 
     @Column(name = "email_verified_at")
     private LocalDateTime emailVerifiedAt;

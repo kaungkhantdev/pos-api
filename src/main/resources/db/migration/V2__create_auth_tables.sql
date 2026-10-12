@@ -12,11 +12,11 @@ CREATE TABLE users (
     password_changed_at      DATETIME        NULL,
     last_login_at            DATETIME        NULL COMMENT 'NULL until first sign-in',
     created_at               DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at               DATETIME        NOT NULL CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_at               DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
-    PRIMARY_KEY(id),
+    PRIMARY KEY (id),
     UNIQUE KEY uk_users_email (email),
-    UNIQUE KEY uk_users_username (username),
+    UNIQUE KEY uk_users_username (username)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- Role
@@ -26,9 +26,9 @@ CREATE TABLE roles (
     description TEXT            NOT NULL,
     is_system   BOOLEAN         NOT NULL DEFAULT FALSE,
     created_at               DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at               DATETIME        NOT NULL CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_at               DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
-    PRIMARY KEY (id)
+    PRIMARY KEY (id),
     UNIQUE KEY uk_roles_name (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -39,7 +39,7 @@ CREATE TABLE permissions (
     resource        VARCHAR(50)     NOT NULL,
     description     TEXT            NOT NULL,
 
-    PRIMARY KEY (id)
+    PRIMARY KEY (id),
     UNIQUE KEY uk_permissions_name (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -48,7 +48,7 @@ CREATE TABLE role_permissions (
     role_id         BIGINT  NOT NULL,
     permission_id   BIGINT  NOT NULL,
 
-    PRIMARY KEY (id),
+    PRIMARY KEY (role_id, permission_id),
     CONSTRAINT fk_role_permissions_role         FOREIGN KEY (role_id)       REFERENCES roles (id)       ON DELETE CASCADE,
     CONSTRAINT fk_role_permissions_permission   FOREIGN KEY (permission_id) REFERENCES permissions (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
@@ -60,6 +60,7 @@ CREATE TABLE user_roles (
     store_id   BIGINT   NOT NULL,
     granted_id BIGINT   NULL COMMENT 'users.id of who granted the role',
     granted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
     PRIMARY KEY (user_id, role_id, store_id),
     KEY idx_user_roles_store (store_id),
     CONSTRAINT fk_user_roles_user       FOREIGN KEY (user_id)    REFERENCES users (id)  ON DELETE CASCADE,
