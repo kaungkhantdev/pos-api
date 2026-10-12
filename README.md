@@ -19,32 +19,95 @@ Spring Boot backend for Astronity POS, a point-of-sale system for restaurants an
 
 You don't need Maven installed; use `./mvnw`.
 
+
+
 ## Getting started
 
-1. Create the database:
+1. Create the database
 
    ```sql
-   CREATE DATABASE pos CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE DATABASE pos
+   CHARACTER SET utf8mb4
+   COLLATE utf8mb4_unicode_ci;
    ```
 
-2. Set the connection in `src/main/resources/application.properties`, or with environment variables so passwords stay out of git:
+2. Configure the database connection
 
+   Set the connection in `src/main/resources/application.properties`:
+   
    ```properties
    spring.datasource.url=jdbc:mysql://localhost:3306/pos
    spring.datasource.username=${DB_USERNAME}
    spring.datasource.password=${DB_PASSWORD}
+   spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+   
    spring.jpa.hibernate.ddl-auto=validate
    ```
+   
+   Using environment variables is recommended so database credentials are not committed to Git.
+   
+   Example:
+   
+   ```bash
+   export DB_USERNAME=root
+   export DB_PASSWORD=your_password
+   ```
 
-3. Run the app:
+3. Run Flyway migrations
+   
+   Migration files should be placed in:
+   
+   ```text
+   src/main/resources/db/migration
+   ```
+   
+   Example migration names:
+   
+   ```text
+   V1__create_stores_table.sql
+   V2__create_users_table.sql
+   V3__create_products_table.sql
+   ```
+   
+   Check migration status:
+   
+   ```bash
+   flyway info \
+     -url="jdbc:mysql://localhost:3306/pos" \
+     -user="root" \
+     -password="your_password" \
+     -locations="filesystem:src/main/resources/db/migration"
+   ```
 
+   Validate migrations:
+   
+   ```bash
+   flyway validate \
+     -url="jdbc:mysql://localhost:3306/pos" \
+     -user="root" \
+     -password="your_password" \
+     -locations="filesystem:src/main/resources/db/migration"
+   ```
+   
+   Apply pending migrations:
+
+   ```bash
+   flyway migrate \
+     -url="jdbc:mysql://localhost:3306/pos" \
+     -user="root" \
+     -password="your_password" \
+     -locations="filesystem:src/main/resources/db/migration"
+   ```
+
+4. Run the application
+   
    ```bash
    ./mvnw spring-boot:run
    ```
-
-   Flyway applies any pending migrations on startup. The API runs on http://localhost:8080.
-
-4. Open the API docs at http://localhost:8080/swagger-ui.html.
+   
+   The application runs at http://localhost:8080.
+   
+5. Open the API docs at http://localhost:8080/swagger-ui.html.
 
 ## Common commands
 
