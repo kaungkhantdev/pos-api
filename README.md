@@ -142,14 +142,81 @@ Each feature has the same sub-packages:
 
 ```
 order/
-├── controller/      OrderController          ← REST endpoints, DTOs in and out
-├── service/         OrderService             ← interface
-│   └── impl/        OrderServiceImpl         ← business rules
-├── repository/      OrderRepository          ← Spring Data JPA
-├── entity/          Order, OrderItem         ← JPA entities
-├── dto/             CreateOrderRequest, OrderResponse
-└── mapper/          OrderMapper              ← entity ↔ DTO
+├── controller/
+│   └── OrderController.java        ← REST endpoints: /api/orders
+├── service/
+│   ├── OrderService.java           ← interface: what orders can do
+│   └── impl/
+│       └── OrderServiceImpl.java   ← @Service: business rules (send to kitchen, pay, void)
+├── repository/
+│   └── OrderRepository.java        ← Spring Data JPA
+├── entity/
+│   ├── Order.java                  ← JPA entity → orders table
+│   ├── OrderItem.java
+│   └── OrderItemModifier.java
+├── enums/
+│   ├── OrderStatus.java            ← open | served | paid | completed | void
+│   ├── OrderType.java              ← dine_in | takeaway | delivery
+│   └── OrderItemStatus.java        ← pending | sent | void
+├── dto/
+│   ├── CreateOrderRequest.java
+│   └── OrderResponse.java
+├── exception/
+│   ├── OrderNotFoundException.java ← extends NotFoundException → 404
+│   └── OrderStateException.java    ← extends BusinessException → 409, e.g. voiding a paid order
+└── mapper/
+    └── OrderMapper.java            ← entity ↔ DTO (MapStruct)
+            ← entity ↔ DTO
 ```
+
+## Tests
+
+Tests use the same feature folders as the main code, with one flat folder per feature:
+
+```
+src/test/java/com/astronity/pos/
+├── ArchitectureTest.java           ← checks the package rules (ArchUnit)
+├── support/                        ← test data and helpers shared by all features
+├── auth/
+├── order/
+├── payment/
+└── …                               ← one folder per feature
+```
+
+TDD: write a failing test, make it pass, then tidy up. Tests follow the main folder structure: a test sits in the same package as the class it tests. Example, order/:
+
+```
+backend/src/test/java/com/astronity/pos/
+├── ArchitectureTest.java           ← ArchUnit: checks the cross-feature rule below
+├── TestcontainersConfiguration.java ← starts the MySQL container for database tests
+└── order/
+    ├── controller/
+    │   └── OrderControllerTest.java        ← @WebMvcTest, OrderService mocked
+    ├── service/
+    │   └── impl/
+    │       ├── OrderServiceImplTest.java       ← JUnit + Mockito, no Spring
+    │       ├── OrderCalculationTest.java       ← totals, tax, discounts
+    │       ├── OrderValidationTest.java        ← invalid requests are rejected
+    │       └── OrderStateTransitionTest.java   ← open → served → paid → completed, and void
+    ├── fixture/
+    │   └── OrderTestDataFactory.java       ← builds valid orders and requests for tests
+    └── OrderIntegrationTest.java           ← full flow through HTTP and a real database
+
+```
+From the terminal:
+
+| To run | Command |
+|---|---|
+| One fast test file | `./mvnw test -Dtest=OrderServiceImplTest` |
+| One test method | `./mvnw test -Dtest=OrderServiceImplTest#voidOrder_rejectsPaidOrder` |
+| One integration test file | `./mvnw verify -Dit.test=OrderIntegrationTest -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false` |
+| All fast tests | `./mvnw test` |
+| Everything, fast and slow | `./mvnw verify` |
+
+`*Test` classes are fast and run on `mvn test`. `*IT` classes need the database (MySQL in Testcontainers) and run on `mvn verify`.
+
+Write the service test first, then the code. A bug fix starts with a failing test that reproduces the bug.
+
 
 ## Conventions
 

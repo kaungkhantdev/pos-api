@@ -28,7 +28,7 @@ public class User {
     private String passwordHash;
 
     @Column(name="username", nullable = false)
-    private String userName;
+    private String username;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "ENUM('active', 'disabled')")
