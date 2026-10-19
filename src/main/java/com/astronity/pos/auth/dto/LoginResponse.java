@@ -1,7 +1,3 @@
 package com.astronity.pos.auth.dto;
 
-public record LoginResponse (
-        String username, String token
-) {
-
-}
+public record LoginResponse (String token) {}

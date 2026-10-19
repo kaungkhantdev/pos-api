@@ -7,7 +7,7 @@ import com.astronity.pos.auth.exception.AccountLockedException;
 import com.astronity.pos.auth.exception.InvalidCredentialsException;
 import com.astronity.pos.auth.repository.UserRepository;
 import com.astronity.pos.auth.service.AuthService;
-import com.astronity.pos.common.config.AppConstants;
+import com.astronity.pos.common.constant.AppConstants;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -23,7 +23,7 @@ public class AuthServiceImpl implements AuthService {
     private final Clock clock;
 
     @Override
-    public User login(String username, String password)
+    public String login(String username, String password)
     {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(InvalidCredentialsException::new);
@@ -31,7 +31,7 @@ public class AuthServiceImpl implements AuthService {
         this.checkDisabledLockedAndFailLogin(user, password, now);
         this.unlockAndResetFailedAttempts(user, now);
 
-        return user;
+        return user.getUsername();
     }
 
     private void unlockAndResetFailedAttempts(User user, LocalDateTime now)

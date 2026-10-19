@@ -127,7 +127,7 @@ public class AuthServiceImplTest {
         when(passwordEncoder.matches("secret", user.getPasswordHash()))
             .thenReturn(true);
 
-        assertEquals(authService.login(user.getUsername(), "secret"), user);
+        assertEquals(authService.login(user.getUsername(), "secret"), user.getUsername());
         assertEquals(null, user.getLockedUntil());
         assertEquals(0, user.getFailedLoginAttempts());
     }

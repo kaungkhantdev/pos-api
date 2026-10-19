@@ -125,7 +125,7 @@ Code is grouped by feature, then by layer:
 ```
 src/main/java/com/astronity/pos/
 ├── PosApplication.java
-├── common/          ← config, exception handling, audit, number generators
+├── common/          ← config, exception handling, audit, number generators, constant
 ├── auth/            ← users, roles, permissions, login
 ├── store/           ← store settings, printers, payment methods
 ├── menu/            ← categories, products, modifiers
