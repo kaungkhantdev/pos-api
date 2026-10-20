@@ -7,6 +7,7 @@ import com.astronity.pos.auth.exception.AccountLockedException;
 import com.astronity.pos.auth.exception.InvalidCredentialsException;
 import com.astronity.pos.auth.repository.UserRepository;
 import com.astronity.pos.auth.service.AuthService;
+import com.astronity.pos.auth.service.JwtTokenService;
 import com.astronity.pos.common.constant.AppConstants;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,6 +21,7 @@ import java.time.LocalDateTime;
 public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtTokenService jwtTokenService;
     private final Clock clock;
 
     @Override
@@ -31,7 +33,7 @@ public class AuthServiceImpl implements AuthService {
         this.checkDisabledLockedAndFailLogin(user, password, now);
         this.unlockAndResetFailedAttempts(user, now);
 
-        return user.getUsername();
+        return jwtTokenService.generateToken(user);
     }
 
     private void unlockAndResetFailedAttempts(User user, LocalDateTime now)
