@@ -17,19 +17,19 @@ public class AuthController {
     // Target URL: GET /api/v1/auth
     @GetMapping(version = "v1")
     public ApiResponse<LoginResponse> loginTestV1() {
-        return ApiResponse.ok(new LoginResponse("Hello World from V1"));
+        return ApiResponse.ok(new LoginResponse("Hello World from V1", "test"));
     }
 
     // Target URL: GET /api/v2/auth (Example of a newer version)
     @GetMapping(version = "v2")
     public ApiResponse<LoginResponse> loginTestV2() {
-        return ApiResponse.ok(new LoginResponse("Hello World from V2"));
+        return ApiResponse.ok(new LoginResponse("Hello World from V2", "test"));
     }
 
     // Target URL: POST /api/v1/auth/login
     @PostMapping(path = "/login", version = "v1")
     public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest) {
-        String token = authService.login(loginRequest.username(), loginRequest.password());
-        return ApiResponse.ok(new LoginResponse(token));
+        LoginResponse token = authService.login(loginRequest);
+        return ApiResponse.ok(token);
     }
 }

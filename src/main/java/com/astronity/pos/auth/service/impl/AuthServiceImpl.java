@@ -1,5 +1,8 @@
 package com.astronity.pos.auth.service.impl;
 
+import com.astronity.pos.auth.dto.LoginRequest;
+import com.astronity.pos.auth.dto.LoginResponse;
+import com.astronity.pos.auth.dto.RefreshRequest;
 import com.astronity.pos.auth.entity.User;
 import com.astronity.pos.auth.enums.UserStatus;
 import com.astronity.pos.auth.exception.AccountDisabledException;
@@ -8,6 +11,7 @@ import com.astronity.pos.auth.exception.InvalidCredentialsException;
 import com.astronity.pos.auth.repository.UserRepository;
 import com.astronity.pos.auth.service.AuthService;
 import com.astronity.pos.auth.service.JwtTokenService;
+import com.astronity.pos.auth.service.RefreshTokenService;
 import com.astronity.pos.common.constant.AppConstants;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,18 +26,42 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenService jwtTokenService;
+    private final RefreshTokenService refreshTokenService;
     private final Clock clock;
 
     @Override
-    public String login(String username, String password)
+    public LoginResponse login(LoginRequest loginRequest)
     {
+        String username = loginRequest.username();
+        String password  = loginRequest.password();
+
         User user = userRepository.findByUsername(username)
                 .orElseThrow(InvalidCredentialsException::new);
         LocalDateTime now = LocalDateTime.now(clock);
         this.checkDisabledLockedAndFailLogin(user, password, now);
         this.unlockAndResetFailedAttempts(user, now);
 
-        return jwtTokenService.generateToken(user);
+        return issueTokens(user);
+    }
+
+    @Override
+    public LoginResponse refresh(RefreshRequest refreshRequest)
+    {
+        User user = refreshTokenService.useAndRevoke(refreshRequest.refreshToken());
+        return issueTokens(user);
+    };
+
+    @Override
+    public void logout(RefreshRequest refreshRequest)
+    {
+        refreshTokenService.revoke(refreshRequest.refreshToken());
+    };
+
+    private LoginResponse issueTokens(User user) {
+        return new LoginResponse(
+                jwtTokenService.generateToken(user),
+                refreshTokenService.create(user)
+        );
     }
 
     private void unlockAndResetFailedAttempts(User user, LocalDateTime now)
