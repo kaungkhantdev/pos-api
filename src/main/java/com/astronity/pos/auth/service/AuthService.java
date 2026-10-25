@@ -11,7 +11,6 @@ public interface AuthService {
     LoginResponse login(LoginRequest loginRequest);
     LoginResponse refresh(RefreshRequest refreshRequest);
     void logout(RefreshRequest refreshRequest);
-    // void logout(String token);
     // void forgotPassword(String token, String email);
     // void resetPassword(String token, String email);
 }
