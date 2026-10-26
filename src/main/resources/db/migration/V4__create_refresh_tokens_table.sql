@@ -1,7 +1,8 @@
+-- Refresh Tokens
 CREATE TABLE refresh_tokens (
     id          BIGINT      NOT NULL AUTO_INCREMENT,
     user_id     BIGINT      NOT NULL,
-    token_hash  TEXT    NOT NULL COMMENT 'SHA-256 of the token; the token itself is never stored',
+    token_hash  CHAR(64)    NOT NULL COMMENT 'SHA-256 of the token; the token itself is never stored',
     expires_at  DATETIME    NOT NULL,
     revoked_at  DATETIME    NULL     COMMENT 'NULL while the token can still be used',
     created_at  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,

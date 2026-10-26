@@ -39,9 +39,13 @@ public class OpenApiConfig {
                 .build();
     }
 
-    // The version from @GetMapping(version = "v1"), @PostMapping(..., version = "v1") and so on
+    // The method's version if it has one (version = "v2"), otherwise the class's (@RequestMapping(version = "v1"))
     private static String versionOf(Method method) {
-        RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(method, RequestMapping.class);
-        return mapping == null ? "" : mapping.version();
+        RequestMapping onMethod = AnnotatedElementUtils.findMergedAnnotation(method, RequestMapping.class);
+        if (onMethod != null && !onMethod.version().isEmpty()) {
+            return onMethod.version();
+        }
+        RequestMapping onClass = AnnotatedElementUtils.findMergedAnnotation(method.getDeclaringClass(), RequestMapping.class);
+        return onClass == null ? "" : onClass.version();
     }
 }

@@ -1,3 +1,4 @@
+
 package com.astronity.pos.store.entity;
 
 import jakarta.persistence.*;
@@ -10,6 +11,8 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Builder
+@AllArgsConstructor(access = AccessLevel.PROTECTED)
 public class Store {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
