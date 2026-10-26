@@ -47,20 +47,20 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public LoginResponse refresh(RefreshRequest refreshRequest)
     {
-        User user = refreshTokenService.useAndRevoke(refreshRequest.refreshToken());
+        User user = refreshTokenService.consumeRefreshToken(refreshRequest.refreshToken());
         return issueTokens(user);
     };
 
     @Override
     public void logout(RefreshRequest refreshRequest)
     {
-        refreshTokenService.revoke(refreshRequest.refreshToken());
+        refreshTokenService.revokeRefreshToken(refreshRequest.refreshToken());
     };
 
     private LoginResponse issueTokens(User user) {
         return new LoginResponse(
                 jwtTokenService.generateToken(user),
-                refreshTokenService.create(user)
+                refreshTokenService.createRefreshToken(user)
         );
     }
 

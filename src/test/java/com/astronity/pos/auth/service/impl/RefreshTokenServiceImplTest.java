@@ -47,7 +47,7 @@ public class RefreshTokenServiceImplTest {
     @Test
     void create_savesHashNotRawToken()
     {
-        String rawToken = refreshTokenService.create(user);
+        String rawToken = refreshTokenService.createRefreshToken(user);
         ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
 
         verify(refreshTokenRepository).save(captor.capture());
@@ -56,7 +56,7 @@ public class RefreshTokenServiceImplTest {
     }
 
     @Test
-    void useAndRevoke_withRevokedToken_throws()
+    void consumeRefreshToken_withRevokedToken_throws()
     {
         RefreshToken token = RefreshToken.builder()
                 .expiresAt(Instant.now().plus(1, ChronoUnit.DAYS))
@@ -68,12 +68,12 @@ public class RefreshTokenServiceImplTest {
 
         assertThrows(
                 InvalidRefreshTokenException.class,
-                () -> refreshTokenService.useAndRevoke("raw")
+                () -> refreshTokenService.consumeRefreshToken("raw")
         );
     }
 
     @Test
-    void useAndRevoke_withExpiredToken_throws()
+    void consumeRefreshToken_withExpiredToken_throws()
     {
         RefreshToken token = RefreshToken.builder()
                 .expiresAt(Instant.now().minus(1, ChronoUnit.DAYS))
@@ -84,12 +84,12 @@ public class RefreshTokenServiceImplTest {
 
         assertThrows(
                 InvalidRefreshTokenException.class,
-                () -> refreshTokenService.useAndRevoke("raw")
+                () -> refreshTokenService.consumeRefreshToken("raw")
         );
     }
 
     @Test
-    void useAndRevoke_withActiveToken_revokesItAndReturnsUser()
+    void consumeRefreshToken_withActiveToken_revokesItAndReturnsUser()
     {
         RefreshToken token = RefreshToken.builder()
                 .user(user)
@@ -97,12 +97,12 @@ public class RefreshTokenServiceImplTest {
                 .build();
         when(refreshTokenRepository.findByTokenHash(any()))
                 .thenReturn(Optional.of(token));
-        assertEquals(user, refreshTokenService.useAndRevoke("raw"));
+        assertEquals(user, refreshTokenService.consumeRefreshToken("raw"));
         assertNotNull(token.getRevokedAt());
     }
 
     @Test
-    void revoke_withValidToken_shouldRevokeToken()
+    void revokeRefreshToken_withValidToken_shouldRevokeToken()
     {
         String refreshToken = "my-valid-token";
 
@@ -113,7 +113,7 @@ public class RefreshTokenServiceImplTest {
         when(refreshTokenRepository.findByTokenHash(any()))
             .thenReturn(Optional.of(token));
 
-        refreshTokenService.revoke(refreshToken);
+        refreshTokenService.revokeRefreshToken(refreshToken);
         assertNotNull(token.getRevokedAt());
     }
 }

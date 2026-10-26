@@ -30,7 +30,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     private long expirationDays;
 
     @Override
-    public String create(User user)
+    public String createRefreshToken(User user)
     {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
@@ -54,7 +54,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     // automatically without calling repository.save().
     @Override
     @Transactional
-    public User useAndRevoke(String rawToken)
+    public User consumeRefreshToken(String rawToken)
     {
         RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(hash(rawToken))
                 .filter(RefreshToken::isActive)
@@ -68,7 +68,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     // automatically without calling repository.save().
     @Override
     @Transactional
-    public void revoke(String rawToken)
+    public void revokeRefreshToken(String rawToken)
     {
         refreshTokenRepository.findByTokenHash(hash(rawToken))
                 .ifPresent(refreshToken -> refreshToken.setRevokedAt(Instant.now()));

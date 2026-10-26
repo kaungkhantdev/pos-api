@@ -154,7 +154,7 @@ public class AuthServiceImplTest {
             .thenReturn(true);
         when(jwtTokenService.generateToken(user))
                 .thenReturn("access-token");
-        when(refreshTokenService.create(user))
+        when(refreshTokenService.createRefreshToken(user))
                 .thenReturn("raw-refresh-token");
 
         LoginResponse result = authService.login(loginRequest);
@@ -167,12 +167,12 @@ public class AuthServiceImplTest {
     @Test
     void refresh_shouldReturnRefreshToken()
     {
-        when(refreshTokenService.useAndRevoke(refreshRequest.refreshToken()))
+        when(refreshTokenService.consumeRefreshToken(refreshRequest.refreshToken()))
                 .thenReturn(user);
 
         when(jwtTokenService.generateToken(user))
                 .thenReturn("access-token");
-        when(refreshTokenService.create(user))
+        when(refreshTokenService.createRefreshToken(user))
                 .thenReturn("raw-refresh-token");
 
         LoginResponse result = authService.refresh(refreshRequest);
@@ -184,7 +184,7 @@ public class AuthServiceImplTest {
     void logout_shouldLogout()
     {
         authService.logout(refreshRequest);
-        verify(refreshTokenService).revoke("raw-refresh-token");
+        verify(refreshTokenService).revokeRefreshToken("raw-refresh-token");
     }
 
     private User activeUser() {

@@ -12,7 +12,7 @@ Spring Boot backend for Astronity POS, a point-of-sale system for restaurants an
 | API docs | springdoc-openapi (Swagger UI) |
 | Build | Maven (wrapper included) |
 
-## Prerequisites
+## Prerequisitues
 
 - JDK 21 or newer
 - MySQL 8 running locally
