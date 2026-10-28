@@ -1,13 +1,11 @@
-package com.astronity.pos.auth.service.impl;
+package com.astronity.pos.customer.service.impl;
 
-import com.astronity.pos.customer.dto.CustomerRequest;
 import com.astronity.pos.customer.dto.CustomerRequest;
 import com.astronity.pos.customer.dto.CustomerResponse;
 import com.astronity.pos.customer.entity.Customer;
 import com.astronity.pos.customer.exception.CustomerNotFoundException;
 import com.astronity.pos.customer.mapper.CustomerMapper;
 import com.astronity.pos.customer.repository.CustomerRepository;
-import com.astronity.pos.customer.service.impl.CustomerServiceImpl;
 import com.astronity.pos.store.entity.Store;
 import com.astronity.pos.store.exception.StoreNotFoundException;
 import com.astronity.pos.store.repository.StoreRepository;
