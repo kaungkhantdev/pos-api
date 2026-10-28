@@ -8,6 +8,9 @@ import org.springframework.stereotype.Component;
 public class CustomerMapper {
     public CustomerResponse toCustomerResponse(Customer customer) {
         return new CustomerResponse(
+                customer.getId(),
+                customer.getStore().getId(),
+                customer.getStore().getName(),
                 customer.getFullName(),
                 customer.getPhone(),
                 customer.getEmail(),
