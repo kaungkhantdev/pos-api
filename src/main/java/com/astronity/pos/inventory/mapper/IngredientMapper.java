@@ -2,7 +2,9 @@ package com.astronity.pos.inventory.mapper;
 
 import com.astronity.pos.inventory.dto.IngredientResponse;
 import com.astronity.pos.inventory.entity.Ingredient;
+import org.springframework.stereotype.Component;
 
+@Component
 public class IngredientMapper {
     public IngredientResponse toIngredientResponse(Ingredient ingredient) {
         return new IngredientResponse(
