@@ -3,16 +3,15 @@ package com.astronity.pos.store.entity;
 import com.astronity.pos.store.enums.PrinterConnection;
 import com.astronity.pos.store.enums.PrinterPurpose;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 @Entity
 @Table(name = "printers")
 @Setter
 @Getter
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
+@Builder
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Printer {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
