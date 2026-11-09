@@ -1,4 +1,4 @@
-package com.astronity.pos.auth.enums;
+package com.astronity.pos.user.enums;
 
 public enum UserStatus {
     active,

@@ -13,7 +13,7 @@ import java.util.List;
 public class ArchitectureTest {
     private static final String BASE = "com.astronity.pos";
 
-    private static final List<String> FEATURES = List.of("auth", "store", "menu", "table", "order",
+    private static final List<String> FEATURES = List.of("auth", "user", "store", "menu", "table", "order",
             "payment", "kitchen", "customer", "inventory", "report");
 
 //    @ArchTest()

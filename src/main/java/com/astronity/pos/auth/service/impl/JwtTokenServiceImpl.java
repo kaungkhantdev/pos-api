@@ -1,6 +1,7 @@
 package com.astronity.pos.auth.service.impl;
 
-import com.astronity.pos.auth.entity.User;
+import com.astronity.pos.user.dto.UserAccountResponse;
+import com.astronity.pos.user.entity.User;
 import com.astronity.pos.auth.service.JwtTokenService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,15 +24,15 @@ public class JwtTokenServiceImpl implements JwtTokenService {
     private long expirationMinutes;
 
     @Override
-    public String generateToken(User user) {
+    public String generateToken(UserAccountResponse account) {
         Instant now = Instant.now();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("pos-api")
                 .issuedAt(now)
                 .expiresAt(now.plus(expirationMinutes, ChronoUnit.MINUTES))
-                .subject(user.getUsername())
-                .claim("userId", user.getId())
+                .subject(account.username())
+                .claim("userId", account.id())
                 .build();
 
         // Must say HS256; without it the encoder looks for an RSA key and fails

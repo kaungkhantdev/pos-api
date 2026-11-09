@@ -1,9 +1,9 @@
 package com.astronity.pos.auth.service;
 
-import com.astronity.pos.auth.entity.User;
+import com.astronity.pos.user.entity.User;
 
 public interface RefreshTokenService {
-    String createRefreshToken(User user);
-    User consumeRefreshToken(String rawToken);
+    String createRefreshToken(Long userId);
+    Long consumeRefreshToken(String rawToken);
     void revokeRefreshToken(String rawToken);
 }

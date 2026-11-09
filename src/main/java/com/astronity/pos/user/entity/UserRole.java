@@ -1,4 +1,4 @@
-package com.astronity.pos.auth.entity;
+package com.astronity.pos.user.entity;
 
 import com.astronity.pos.store.entity.Store;
 import jakarta.persistence.*;

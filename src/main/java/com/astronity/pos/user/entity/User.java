@@ -1,6 +1,6 @@
-package com.astronity.pos.auth.entity;
+package com.astronity.pos.user.entity;
 
-import com.astronity.pos.auth.enums.UserStatus;
+import com.astronity.pos.user.enums.UserStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;

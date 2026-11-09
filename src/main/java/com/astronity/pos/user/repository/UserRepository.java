@@ -1,6 +1,6 @@
-package com.astronity.pos.auth.repository;
+package com.astronity.pos.user.repository;
 
-import com.astronity.pos.auth.entity.User;
+import com.astronity.pos.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
