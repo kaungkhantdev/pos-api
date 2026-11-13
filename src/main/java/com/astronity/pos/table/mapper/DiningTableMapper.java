@@ -5,7 +5,7 @@ import com.astronity.pos.table.entity.DiningTable;
 import org.springframework.stereotype.Component;
 
 @Component
-public class DinningTableMapper {
+public class DiningTableMapper {
     public DiningTableResponse toDiningTableResponse(DiningTable diningTable) {
         return new DiningTableResponse(
                 diningTable.getId(),

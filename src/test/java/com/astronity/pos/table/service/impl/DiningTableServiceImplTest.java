@@ -1,7 +1,6 @@
 package com.astronity.pos.table.service.impl;
 
 import com.astronity.pos.customer.entity.Customer;
-import com.astronity.pos.customer.exception.CustomerNotFoundException;
 import com.astronity.pos.customer.repository.CustomerRepository;
 import com.astronity.pos.store.entity.Store;
 import com.astronity.pos.store.exception.StoreNotFoundException;
@@ -10,7 +9,7 @@ import com.astronity.pos.table.dto.DiningTableRequest;
 import com.astronity.pos.table.entity.DiningTable;
 import com.astronity.pos.table.enums.DiningTableStatus;
 import com.astronity.pos.table.exception.DiningTableNotFoundException;
-import com.astronity.pos.table.mapper.DinningTableMapper;
+import com.astronity.pos.table.mapper.DiningTableMapper;
 import com.astronity.pos.table.repository.DiningTableRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +36,7 @@ public class DiningTableServiceImplTest {
     private CustomerRepository customerRepository;
 
     private DiningTableServiceImpl diningTableService;
-    private DinningTableMapper dinningTableMapper;
+    private DiningTableMapper dinningTableMapper;
     private DiningTable diningTable;
     private DiningTableRequest diningTableRequest;
     private Store store;
@@ -45,7 +44,7 @@ public class DiningTableServiceImplTest {
 
     @BeforeEach
     public void setUp() {
-        dinningTableMapper = new DinningTableMapper();
+        dinningTableMapper = new DiningTableMapper();
         diningTableService = new DiningTableServiceImpl(
                 diningTableRepository,
                 storeRepository,

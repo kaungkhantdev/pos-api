@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping(path = "/api/{version}/product", version = "1")
+@RequestMapping(path = "/api/{version}/product", version = "v1")
 @RequiredArgsConstructor
 public class ProductController {
     private final ProductService productService;

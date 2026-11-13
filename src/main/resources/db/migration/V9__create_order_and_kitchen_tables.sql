@@ -6,7 +6,7 @@ CREATE TABLE orders (
     store_id    BIGINT        NOT NULL,
     order_no    VARCHAR(255)  NULL COMMENT 'e.g. ORD-1042, A-230, D-117',
     order_type  VARCHAR(255)  NULL COMMENT 'dine_in | takeaway | delivery',
-    status      VARCHAR(255)  NOT NULL DEFAULT 'open' COMMENT 'open | served | paid | completed | void',
+    status      VARCHAR(255)  NOT NULL DEFAULT 'open' COMMENT 'open | served | paid | completed | cancel',
     description TEXT          NULL,
     customer_id BIGINT        NULL COMMENT 'NULL = walk-in',
     user_id     BIGINT        NOT NULL COMMENT 'cashier',

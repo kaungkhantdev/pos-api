@@ -1,7 +1,5 @@
 package com.astronity.pos.table.service.impl;
 
-import com.astronity.pos.customer.entity.Customer;
-import com.astronity.pos.customer.exception.CustomerNotFoundException;
 import com.astronity.pos.customer.repository.CustomerRepository;
 import com.astronity.pos.store.entity.Store;
 import com.astronity.pos.store.exception.StoreNotFoundException;
@@ -10,7 +8,7 @@ import com.astronity.pos.table.dto.DiningTableRequest;
 import com.astronity.pos.table.dto.DiningTableResponse;
 import com.astronity.pos.table.entity.DiningTable;
 import com.astronity.pos.table.exception.DiningTableNotFoundException;
-import com.astronity.pos.table.mapper.DinningTableMapper;
+import com.astronity.pos.table.mapper.DiningTableMapper;
 import com.astronity.pos.table.repository.DiningTableRepository;
 import com.astronity.pos.table.service.DiningTableService;
 import jakarta.transaction.Transactional;
@@ -23,21 +21,21 @@ public class DiningTableServiceImpl implements DiningTableService {
     private final DiningTableRepository diningTableRepository;
     private final StoreRepository storeRepository;
     private final CustomerRepository customerRepository;
-    private final DinningTableMapper dinningTableMapper;
+    private final DiningTableMapper dinningTableMapper;
 
     @Override
-    public DiningTableResponse createDiningTable(DiningTableRequest diningTableRequest)
+    public DiningTableResponse createDiningTable(DiningTableRequest request)
     {
-        Store store = storeRepository.findById(diningTableRequest.storeId())
-                .orElseThrow(() -> new StoreNotFoundException(diningTableRequest.storeId()));
+        Store store = storeRepository.findById(request.storeId())
+                .orElseThrow(() -> new StoreNotFoundException(request.storeId()));
 
         DiningTable diningTable = DiningTable.builder()
                 .store(store)
-                .name(diningTableRequest.name())
-                .section(diningTableRequest.section())
-                .seat(diningTableRequest.seat())
-                .posX(diningTableRequest.posX())
-                .posY(diningTableRequest.psxY())
+                .name(request.name())
+                .section(request.section())
+                .seat(request.seat())
+                .posX(request.posX())
+                .posY(request.psxY())
                 .build();
 
         DiningTable savedDinningTable = diningTableRepository.save(diningTable);
@@ -46,19 +44,19 @@ public class DiningTableServiceImpl implements DiningTableService {
 
     @Override
     @Transactional
-    public DiningTableResponse updateDiningTable(Long id, DiningTableRequest diningTableRequest)
+    public DiningTableResponse updateDiningTable(Long id, DiningTableRequest request)
     {
         DiningTable diningTable = diningTableRepository.findById(id)
                 .orElseThrow(() -> new DiningTableNotFoundException(id));
-        Store store = storeRepository.findById(diningTableRequest.storeId())
-                .orElseThrow(() -> new StoreNotFoundException(diningTableRequest.storeId()));
+        Store store = storeRepository.findById(request.storeId())
+                .orElseThrow(() -> new StoreNotFoundException(request.storeId()));
 
-        diningTable.setName(diningTableRequest.name());
-        diningTable.setStatus(diningTableRequest.status());
-        diningTable.setSection(diningTableRequest.section());
-        diningTable.setSeat(diningTableRequest.seat());
-        diningTable.setPosX(diningTableRequest.posX());
-        diningTable.setPosY(diningTableRequest.psxY());
+        diningTable.setName(request.name());
+        diningTable.setStatus(request.status());
+        diningTable.setSection(request.section());
+        diningTable.setSeat(request.seat());
+        diningTable.setPosX(request.posX());
+        diningTable.setPosY(request.psxY());
         diningTable.setStore(store);
 
         return dinningTableMapper.toDiningTableResponse(diningTable);
