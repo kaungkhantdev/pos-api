@@ -1,4 +1,4 @@
-package com.astronity.pos.menu.exception;
+package com.astronity.pos.kitchen.exception;
 
 import com.astronity.pos.common.exception.NotFoundException;
 

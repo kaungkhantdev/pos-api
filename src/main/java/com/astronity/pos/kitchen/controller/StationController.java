@@ -1,10 +1,9 @@
-package com.astronity.pos.menu.controller;
+package com.astronity.pos.kitchen.controller;
 
 import com.astronity.pos.common.response.ApiResponse;
-import com.astronity.pos.menu.dto.StationRequest;
-import com.astronity.pos.menu.dto.StationResponse;
-import com.astronity.pos.menu.entity.Station;
-import com.astronity.pos.menu.service.StationService;
+import com.astronity.pos.kitchen.dto.StationRequest;
+import com.astronity.pos.kitchen.dto.StationResponse;
+import com.astronity.pos.kitchen.service.StationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;

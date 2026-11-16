@@ -1,5 +1,6 @@
 package com.astronity.pos.menu.entity;
 
+import com.astronity.pos.kitchen.entity.Station;
 import com.astronity.pos.store.entity.Store;
 import jakarta.persistence.*;
 import lombok.*;

@@ -1,4 +1,4 @@
-package com.astronity.pos.menu.entity;
+package com.astronity.pos.kitchen.entity;
 
 import com.astronity.pos.store.entity.Printer;
 import com.astronity.pos.store.entity.Store;

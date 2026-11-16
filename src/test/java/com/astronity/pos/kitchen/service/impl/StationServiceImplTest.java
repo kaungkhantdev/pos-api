@@ -1,11 +1,11 @@
-package com.astronity.pos.menu.service.impl;
+package com.astronity.pos.kitchen.service.impl;
 
-import com.astronity.pos.menu.dto.StationRequest;
-import com.astronity.pos.menu.dto.StationResponse;
-import com.astronity.pos.menu.entity.Station;
-import com.astronity.pos.menu.exception.StationNotFoundException;
-import com.astronity.pos.menu.mapper.StationMapper;
-import com.astronity.pos.menu.repository.StationRepository;
+import com.astronity.pos.kitchen.dto.StationRequest;
+import com.astronity.pos.kitchen.dto.StationResponse;
+import com.astronity.pos.kitchen.entity.Station;
+import com.astronity.pos.kitchen.exception.StationNotFoundException;
+import com.astronity.pos.kitchen.mapper.StationMapper;
+import com.astronity.pos.kitchen.repository.StationRepository;
 import com.astronity.pos.store.entity.Printer;
 import com.astronity.pos.store.entity.Store;
 import com.astronity.pos.store.exception.PrinterNotFoundException;

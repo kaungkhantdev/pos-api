@@ -15,19 +15,27 @@ import java.math.BigDecimal;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class ReceiptItem {
     @EmbeddedId
-    private ReceiptItemId id;
+    private ReceiptItemId id = new ReceiptItemId();
 
+    @MapsId("productId")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = "product_id",
-            nullable = false
+            nullable = false,
+            foreignKey = @ForeignKey(
+                    name = "fk_recipe_items_product"
+            )
     )
     private Product product;
 
+    @MapsId("ingredientId")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = "ingredient_id",
-            nullable = false
+            nullable = false,
+            foreignKey = @ForeignKey(
+                    name = "fk_recipe_items_ingredient"
+            )
     )
     private Ingredient ingredient;
 

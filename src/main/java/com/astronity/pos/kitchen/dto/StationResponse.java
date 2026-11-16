@@ -1,4 +1,4 @@
-package com.astronity.pos.menu.dto;
+package com.astronity.pos.kitchen.dto;
 
 public record StationResponse (
         Long id,

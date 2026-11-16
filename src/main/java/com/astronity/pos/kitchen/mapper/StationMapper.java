@@ -1,7 +1,7 @@
-package com.astronity.pos.menu.mapper;
+package com.astronity.pos.kitchen.mapper;
 
-import com.astronity.pos.menu.dto.StationResponse;
-import com.astronity.pos.menu.entity.Station;
+import com.astronity.pos.kitchen.dto.StationResponse;
+import com.astronity.pos.kitchen.entity.Station;
 import org.springframework.stereotype.Component;
 
 @Component
