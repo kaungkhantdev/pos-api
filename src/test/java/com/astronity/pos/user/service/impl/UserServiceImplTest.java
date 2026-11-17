@@ -5,6 +5,7 @@ import com.astronity.pos.user.entity.User;
 import com.astronity.pos.user.exception.UserNotFoundException;
 import com.astronity.pos.user.mapper.UserMapper;
 import com.astronity.pos.user.repository.UserRepository;
+import com.astronity.pos.user.repository.UserRoleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,6 +26,9 @@ public class UserServiceImplTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private UserRoleRepository userRoleRepository;
+
     private UserServiceImpl userService;
     private UserMapper userMapper;
     private User user;
@@ -32,7 +37,7 @@ public class UserServiceImplTest {
     @BeforeEach
     public void setUp() {
         userMapper = new UserMapper();
-        userService = new UserServiceImpl(userRepository, userMapper);
+        userService = new UserServiceImpl(userRepository, userRoleRepository, userMapper);
 
         user = activeUser();
     }
@@ -54,6 +59,8 @@ public class UserServiceImplTest {
         User existingUser = activeUser();
         when(userRepository.findByUsername("admin"))
             .thenReturn(Optional.of(existingUser));
+        when(userRoleRepository.findStoreIdsByUsername("admin"))
+                .thenReturn(List.of(1L, 2L, 3L));
         userService.getByUsername("admin");
 
         assertEquals( "admin", existingUser.getUsername());

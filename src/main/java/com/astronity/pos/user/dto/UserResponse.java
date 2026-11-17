@@ -7,5 +7,6 @@ public record UserResponse (
         String email,
         String name,
         String username,
-        UserStatus status
+        UserStatus status,
+        Long storeId
 ) {}

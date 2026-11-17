@@ -7,13 +7,14 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class UserMapper {
-    public UserResponse toUserResponse(User user) {
+    public UserResponse toUserResponse(User user, Long storeId) {
         return new UserResponse(
                 user.getId(),
                 user.getEmail(),
                 user.getName(),
                 user.getUsername(),
-                user.getStatus()
+                user.getStatus(),
+                storeId
         );
     }
 

@@ -4,8 +4,6 @@ import com.astronity.pos.auth.dto.LoginRequest;
 import com.astronity.pos.auth.dto.LoginResponse;
 import com.astronity.pos.auth.dto.RefreshRequest;
 import com.astronity.pos.user.dto.UserAccountResponse;
-import com.astronity.pos.user.entity.User;
-import com.astronity.pos.user.enums.UserStatus;
 import com.astronity.pos.auth.exception.AccountDisabledException;
 import com.astronity.pos.auth.exception.AccountLockedException;
 import com.astronity.pos.auth.exception.InvalidCredentialsException;

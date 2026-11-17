@@ -6,6 +6,7 @@ import com.astronity.pos.user.entity.User;
 import com.astronity.pos.user.exception.UserNotFoundException;
 import com.astronity.pos.user.mapper.UserMapper;
 import com.astronity.pos.user.repository.UserRepository;
+import com.astronity.pos.user.repository.UserRoleRepository;
 import com.astronity.pos.user.service.UserService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -18,14 +19,18 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
+    private final UserRoleRepository userRoleRepository;
     private final UserMapper userMapper;
 
     @Override
     public UserResponse getByUsername(String username) {
-        return userRepository.findByUsername(username)
-                .map(userMapper::toUserResponse)
+        User user = userRepository.findByUsername(username)
                 .orElseThrow(UserNotFoundException::new);
-
+        Long  storeId = userRoleRepository.findStoreIdsByUsername(username)
+                .stream()
+                .findFirst()
+                .orElseThrow(UserNotFoundException::new);
+        return userMapper.toUserResponse(user, storeId);
     }
 
     @Override
