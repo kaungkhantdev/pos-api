@@ -8,11 +8,19 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping(path = "/api/{version}/printer", version = "v1")
 @RequiredArgsConstructor
 public class PrinterController {
     private final PrinterService printerService;
+
+    // GET /api/v1/printer?storeId=1
+    @GetMapping
+    public ApiResponse<List<PrinterResponse>> getPrinters(@RequestParam Long storeId) {
+        return ApiResponse.ok(printerService.getAllPrintersByStoreId(storeId));
+    }
 
     @PostMapping
     public ApiResponse<PrinterResponse> createPrinter(@Valid @RequestBody PrinterRequest printerRequest)

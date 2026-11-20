@@ -1,14 +1,22 @@
 package com.astronity.pos.inventory.service.impl;
 
-import com.astronity.pos.inventory.dto.IngredientRequest;
+import com.astronity.pos.inventory.dto.CreateIngredientRequest;
 import com.astronity.pos.inventory.dto.IngredientResponse;
+import com.astronity.pos.inventory.dto.UpdateIngredientRequest;
 import com.astronity.pos.inventory.entity.Ingredient;
+import com.astronity.pos.inventory.entity.StockMovement;
+import com.astronity.pos.inventory.enums.MovementType;
+import com.astronity.pos.inventory.exception.DuplicateIngredientSkuException;
+import com.astronity.pos.inventory.exception.IngredientInUseException;
 import com.astronity.pos.inventory.exception.IngredientNotFoundException;
 import com.astronity.pos.inventory.mapper.IngredientMapper;
 import com.astronity.pos.inventory.repository.IngredientRepository;
+import com.astronity.pos.inventory.repository.StockMovementRepository;
 import com.astronity.pos.store.entity.Store;
 import com.astronity.pos.store.exception.StoreNotFoundException;
 import com.astronity.pos.store.repository.StoreRepository;
+import com.astronity.pos.user.entity.User;
+import com.astronity.pos.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,115 +25,148 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class IngredientServiceImplTest {
     @Mock
     private IngredientRepository ingredientRepository;
     @Mock
+    private StockMovementRepository stockMovementRepository;
+    @Mock
     private StoreRepository storeRepository;
+    @Mock
+    private UserRepository userRepository;
 
     private IngredientServiceImpl ingredientService;
-    private IngredientMapper ingredientMapper;
-    private IngredientRequest request;
-    private Ingredient ingredient;
     private Store store;
+    private Ingredient ingredient;
 
     @BeforeEach
     public void setUp() {
-        ingredientMapper = new IngredientMapper();
+        ingredientService = new IngredientServiceImpl(
+                ingredientRepository, stockMovementRepository, storeRepository, userRepository, new IngredientMapper());
+        store = Store.builder().id(1L).name("Testing").build();
+        ingredient = Ingredient.builder()
+                .id(5L)
+                .store(store)
+                .name("Milk")
+                .sku("ING-001")
+                .unit("ml")
+                .reorderLevel(BigDecimal.valueOf(1000))
+                .costPerUnit(BigDecimal.ONE)
+                .stockQty(400)
+                .build();
+    }
 
-        ingredientService = new IngredientServiceImpl(ingredientRepository, storeRepository, ingredientMapper);
-        request = activeIngredientRequest();
-        ingredient = activateIngredient();
-        store = activeStore();
+    // ---------- create ----------
+
+    @Test
+    public void createIngredient_saveSuccess_recordsOpeningStockMovement()
+    {
+        User user = User.builder().id(9L).username("somchai").build();
+        when(storeRepository.findById(1L)).thenReturn(Optional.of(store));
+        when(ingredientRepository.save(any(Ingredient.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepository.findByUsername("somchai")).thenReturn(Optional.of(user));
+
+        IngredientResponse result = ingredientService.createIngredient(createRequest(500), "somchai");
+
+        ArgumentCaptor<Ingredient> saved = ArgumentCaptor.forClass(Ingredient.class);
+        verify(ingredientRepository).save(saved.capture());
+        assertEquals("Milk", saved.getValue().getName());
+        assertSame(store, saved.getValue().getStore());
+        assertEquals(500, result.stockQty());
+
+        ArgumentCaptor<StockMovement> movement = ArgumentCaptor.forClass(StockMovement.class);
+        verify(stockMovementRepository).save(movement.capture());
+        assertEquals(MovementType.stock_in, movement.getValue().getType());
+        assertEquals(0, BigDecimal.valueOf(500).compareTo(movement.getValue().getQtyChange()));
+        assertEquals(0, BigDecimal.valueOf(500).compareTo(movement.getValue().getBalanceAfter()));
+        assertEquals(IngredientServiceImpl.OPENING_STOCK_REASON, movement.getValue().getReason());
+        assertSame(saved.getValue(), movement.getValue().getIngredient());
+        assertSame(user, movement.getValue().getUser());
     }
 
     @Test
-    public void createIngredient_saveSuccess()
+    public void createIngredient_noOpeningStock_noMovement()
     {
-        // Arrange
-        when(storeRepository.findById(1L))
-            .thenReturn(Optional.of(store));
-        when(ingredientRepository.save(any(Ingredient.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(storeRepository.findById(1L)).thenReturn(Optional.of(store));
+        when(ingredientRepository.save(any(Ingredient.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        // Act
-        IngredientResponse result = ingredientService.createIngredient(request);
+        IngredientResponse result = ingredientService.createIngredient(createRequest(null), "somchai");
 
-        // Assert
-        ArgumentCaptor<Ingredient> argument = ArgumentCaptor.forClass(Ingredient.class);
-        verify(ingredientRepository).save(argument.capture());
-        Ingredient savedIngredient = argument.getValue();
-
-        assertEquals(request.name(), savedIngredient.getName());
-        assertEquals(request.sku(), savedIngredient.getSku());
-        assertSame(store, savedIngredient.getStore());
+        assertEquals(0, result.stockQty());
+        verifyNoInteractions(stockMovementRepository);
     }
 
     @Test
     public void createIngredient_failNotFoundStore()
     {
-        when(storeRepository.findById(1L))
-            .thenReturn(Optional.empty());
-        assertThrows(
-                StoreNotFoundException.class,
-                () -> ingredientService.createIngredient(request)
-        );
+        when(storeRepository.findById(1L)).thenReturn(Optional.empty());
+        assertThrows(StoreNotFoundException.class,
+                () -> ingredientService.createIngredient(createRequest(0), "somchai"));
     }
 
     @Test
-    public void updateIngredient_saveSuccess()
+    public void createIngredient_failDuplicateSku()
     {
-        Ingredient existingIngredient = activateIngredient();
-        when(ingredientRepository.findById(1L))
-            .thenReturn(Optional.of(existingIngredient));
-        when(storeRepository.findById(1L))
-            .thenReturn(Optional.of(store));
+        when(storeRepository.findById(1L)).thenReturn(Optional.of(store));
+        when(ingredientRepository.existsByStoreIdAndSku(1L, "ING-001")).thenReturn(true);
 
-        IngredientResponse result = ingredientService.updateIngredient(1L, request);
+        assertThrows(DuplicateIngredientSkuException.class,
+                () -> ingredientService.createIngredient(createRequest(0), "somchai"));
+        verify(ingredientRepository, never()).save(any());
+    }
 
-        assertEquals(request.name(), existingIngredient.getName());
-        assertEquals(request.sku(), existingIngredient.getSku());
-        assertSame(store, existingIngredient.getStore());
+    // ---------- update ----------
+
+    @Test
+    public void updateIngredient_saveSuccess_keepsStock()
+    {
+        when(ingredientRepository.findById(5L)).thenReturn(Optional.of(ingredient));
+
+        IngredientResponse result = ingredientService.updateIngredient(5L, updateRequest("ING-002"));
+
+        assertEquals(5L, result.id());
+        assertEquals("Oat Milk", ingredient.getName());
+        assertEquals("ING-002", ingredient.getSku());
+        assertEquals(400, ingredient.getStockQty());
+        verify(ingredientRepository, never()).save(any());
+        verifyNoInteractions(stockMovementRepository);
     }
 
     @Test
     public void updateIngredient_failNotFoundIngredient()
     {
-        when(ingredientRepository.findById(1L))
-            .thenReturn(Optional.empty());
-        assertThrows(
-                IngredientNotFoundException.class,
-                () -> ingredientService.updateIngredient(1L, request)
-        );
+        when(ingredientRepository.findById(5L)).thenReturn(Optional.empty());
+        assertThrows(IngredientNotFoundException.class,
+                () -> ingredientService.updateIngredient(5L, updateRequest("ING-002")));
     }
 
     @Test
-    public void updateIngredient_failNotFoundStore()
+    public void updateIngredient_failDuplicateSku()
     {
-        when(ingredientRepository.findById(1L))
-                .thenReturn(Optional.of(ingredient));
-        when(storeRepository.findById(1L))
-                .thenReturn(Optional.empty());
-        assertThrows(
-                StoreNotFoundException.class,
-                () -> ingredientService.updateIngredient(1L, request)
-        );
+        when(ingredientRepository.findById(5L)).thenReturn(Optional.of(ingredient));
+        when(ingredientRepository.existsByStoreIdAndSkuAndIdNot(1L, "ING-002", 5L)).thenReturn(true);
+
+        assertThrows(DuplicateIngredientSkuException.class,
+                () -> ingredientService.updateIngredient(5L, updateRequest("ING-002")));
+        assertEquals("Milk", ingredient.getName());
     }
+
+    // ---------- delete ----------
 
     @Test
     public void deleteIngredient_saveSuccess()
     {
-        when(ingredientRepository.findById(1L))
-            .thenReturn(Optional.of(ingredient));
-        ingredientService.deleteIngredient(1L);
+        when(ingredientRepository.findById(5L)).thenReturn(Optional.of(ingredient));
+
+        ingredientService.deleteIngredient(5L);
 
         verify(ingredientRepository).delete(ingredient);
     }
@@ -133,42 +174,51 @@ public class IngredientServiceImplTest {
     @Test
     public void deleteIngredient_failNotFoundIngredient()
     {
-        when(ingredientRepository.findById(1L))
-            .thenReturn(Optional.empty());
-        assertThrows(
-                IngredientNotFoundException.class,
-                () -> ingredientService.deleteIngredient(1L)
-        );
+        when(ingredientRepository.findById(5L)).thenReturn(Optional.empty());
+        assertThrows(IngredientNotFoundException.class, () -> ingredientService.deleteIngredient(5L));
     }
 
-    private Ingredient activateIngredient()
+    @Test
+    public void deleteIngredient_failUsedInRecipe()
     {
-        return Ingredient.builder()
-                .name("Testing")
-                .sku("Testing")
-                .unit("Testing")
-                .build();
+        when(ingredientRepository.findById(5L)).thenReturn(Optional.of(ingredient));
+        when(ingredientRepository.isUsedInRecipe(5L)).thenReturn(true);
+
+        assertThrows(IngredientInUseException.class, () -> ingredientService.deleteIngredient(5L));
+        verify(ingredientRepository, never()).delete(any());
     }
 
-    private IngredientRequest activeIngredientRequest()
+    @Test
+    public void deleteIngredient_failUsedByModifier()
     {
-        return new IngredientRequest(
-                1L,
-                "Testing",
-                "Testing",
-                "5",
-                BigDecimal.valueOf(3),
-                BigDecimal.valueOf(40),
-                2
+        when(ingredientRepository.findById(5L)).thenReturn(Optional.of(ingredient));
+        when(ingredientRepository.isUsedByModifier(5L)).thenReturn(true);
 
-        );
+        assertThrows(IngredientInUseException.class, () -> ingredientService.deleteIngredient(5L));
+        verify(ingredientRepository, never()).delete(any());
     }
 
-    private Store activeStore()
+    @Test
+    public void deleteIngredient_failHasStockHistory()
     {
-        return Store.builder()
-                .name("Testing")
-                .build();
+        when(ingredientRepository.findById(5L)).thenReturn(Optional.of(ingredient));
+        when(stockMovementRepository.existsByIngredientId(5L)).thenReturn(true);
+
+        assertThrows(IngredientInUseException.class, () -> ingredientService.deleteIngredient(5L));
+        verify(ingredientRepository, never()).delete(any());
+    }
+    
+
+    private CreateIngredientRequest createRequest(Integer openingStock)
+    {
+        return new CreateIngredientRequest(
+                1L, "Milk", "ING-001", "ml",
+                BigDecimal.valueOf(1000), BigDecimal.ONE, openingStock);
     }
 
+    private UpdateIngredientRequest updateRequest(String sku)
+    {
+        return new UpdateIngredientRequest(
+                "Oat Milk", sku, "ml", BigDecimal.valueOf(800), BigDecimal.valueOf(2));
+    }
 }

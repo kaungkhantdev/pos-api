@@ -17,6 +17,8 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class StationServiceImpl implements StationService {
@@ -74,5 +76,13 @@ public class StationServiceImpl implements StationService {
                 stationRepository.findById(id)
                         .orElseThrow(() -> new StationNotFoundException(id))
         );
+    }
+
+    @Override
+    public List<StationResponse> getAllStationsByStoreId(Long storeId) {
+        return stationRepository.findAllByStoreId(storeId)
+                .stream()
+                .map(stationMapper::toStationResponse)
+                .toList();
     }
 }

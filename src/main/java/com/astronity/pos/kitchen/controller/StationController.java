@@ -8,11 +8,18 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping(path = "/api/{version}/station", version = "v1")
 @RequiredArgsConstructor
 public class StationController {
     private final StationService stationService;
+
+    @GetMapping
+    public ApiResponse<List<StationResponse>> getStations(@RequestParam Long storeId) {
+        return ApiResponse.ok(stationService.getAllStationsByStoreId(storeId));
+    }
 
     @PostMapping
     public ApiResponse<StationResponse> createStation(@Valid @RequestBody StationRequest request)

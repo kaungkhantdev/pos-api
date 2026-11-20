@@ -9,7 +9,7 @@ import lombok.*;
 @Table(name = "printers")
 @Setter
 @Getter
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Builder
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Printer {

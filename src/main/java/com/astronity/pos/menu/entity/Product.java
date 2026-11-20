@@ -79,6 +79,13 @@ public class Product {
     )
     private BigDecimal price;
 
+    /**
+     * Cost of one unit for bought-in products (no recipe).
+     * null = cost comes from recipe_items x ingredients.cost_per_unit.
+     */
+    @Column(name = "cost_price", precision = 12, scale = 4)
+    private BigDecimal costPrice;
+
     @Column(nullable = false, columnDefinition = "TEXT")
     private String imageUrl;
 

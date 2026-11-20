@@ -14,6 +14,8 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class PrinterServiceImpl implements PrinterService {
@@ -21,6 +23,16 @@ public class PrinterServiceImpl implements PrinterService {
     private final StoreRepository storeRepository;
     private final PrinterMapper printerMapper;
 
+
+    @Override
+    public List<PrinterResponse> getAllPrintersByStoreId(Long storeId)
+    {
+        storeRepository.findById(storeId).orElseThrow(() -> new StoreNotFoundException(storeId));
+        return printerRepository.findAllByStoreId(storeId)
+                .stream()
+                .map(printerMapper::toPrinterResponse)
+                .toList();
+    };
 
     @Override
     public PrinterResponse createPrinter(PrinterRequest request) {
