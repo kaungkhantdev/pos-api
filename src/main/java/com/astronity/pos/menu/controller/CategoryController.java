@@ -1,18 +1,36 @@
 package com.astronity.pos.menu.controller;
 
 import com.astronity.pos.common.response.ApiResponse;
+import com.astronity.pos.menu.dto.CategoryListResponse;
 import com.astronity.pos.menu.dto.CategoryRequest;
 import com.astronity.pos.menu.dto.CategoryResponse;
 import com.astronity.pos.menu.service.CategoryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping(path = "/api/{version}/category", version = "v1")
 @RequiredArgsConstructor
 public class CategoryController {
     private final CategoryService categoryService;
+
+    @GetMapping
+    public ApiResponse<List<CategoryListResponse>> getCategories(
+            @RequestParam Long storeId,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Boolean active,
+            @ParameterObject
+            @PageableDefault(size = 20, sort = "name") Pageable pageable
+    )
+    {
+        return ApiResponse.ok(categoryService.getCategories(storeId, search, active, pageable));
+    }
 
     @PostMapping
     public ApiResponse<CategoryResponse> createCategory(@Valid @RequestBody CategoryRequest request)

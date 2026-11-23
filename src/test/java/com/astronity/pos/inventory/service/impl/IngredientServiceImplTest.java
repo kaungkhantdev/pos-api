@@ -207,7 +207,7 @@ public class IngredientServiceImplTest {
         assertThrows(IngredientInUseException.class, () -> ingredientService.deleteIngredient(5L));
         verify(ingredientRepository, never()).delete(any());
     }
-    
+
 
     private CreateIngredientRequest createRequest(Integer openingStock)
     {
