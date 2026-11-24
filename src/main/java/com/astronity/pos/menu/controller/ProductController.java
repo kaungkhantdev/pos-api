@@ -6,6 +6,8 @@ import com.astronity.pos.menu.dto.ProductResponse;
 import com.astronity.pos.menu.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,9 +17,12 @@ public class ProductController {
     private final ProductService productService;
 
     @PostMapping
-    public ApiResponse<ProductResponse> createProduct(@Valid @RequestBody ProductRequest request)
+    public ApiResponse<ProductResponse> createProduct(
+            @Valid @RequestBody ProductRequest request,
+            @AuthenticationPrincipal Jwt jwt
+    )
     {
-        return ApiResponse.ok(productService.createProduct(request));
+        return ApiResponse.ok(productService.createProduct(request, jwt == null ? null : jwt.getSubject()));
     }
 
     @GetMapping("{id}")

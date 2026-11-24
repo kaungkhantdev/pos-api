@@ -16,7 +16,7 @@ public interface IngredientRepository extends JpaRepository<Ingredient, Long> {
 
     boolean existsByStoreIdAndSkuAndIdNot(Long storeId, String sku, Long id);
 
-    @Query("SELECT COUNT(r) > 0 FROM ReceiptItem r WHERE r.ingredient.id = :id")
+    @Query("SELECT COUNT(r) > 0 FROM RecipeItem r WHERE r.ingredient.id = :id")
     boolean isUsedInRecipe(@Param("id") Long id);
 
     @Query("SELECT COUNT(m) > 0 FROM Modifier m WHERE m.ingredient.id = :id")

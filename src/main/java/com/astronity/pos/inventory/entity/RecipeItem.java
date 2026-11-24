@@ -6,6 +6,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 
+/** How much of one ingredient one product uses (recipe_items). Owned by {@link Product#getRecipe()}. */
 @Entity
 @Table(name = "recipe_items")
 @Getter
@@ -13,9 +14,10 @@ import java.math.BigDecimal;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Builder
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-public class ReceiptItem {
+public class RecipeItem {
     @EmbeddedId
-    private ReceiptItemId id = new ReceiptItemId();
+    @Builder.Default
+    private RecipeItemId id = new RecipeItemId();
 
     @MapsId("productId")
     @ManyToOne(fetch = FetchType.LAZY)
@@ -39,6 +41,7 @@ public class ReceiptItem {
     )
     private Ingredient ingredient;
 
+    /** amount used per item sold, in the ingredient's unit */
     @Column(name = "qty", precision = 12, scale = 3, nullable = false)
     private BigDecimal qty;
 }

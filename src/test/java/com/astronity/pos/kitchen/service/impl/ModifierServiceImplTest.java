@@ -20,11 +20,15 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.astronity.pos.kitchen.exception.ModifierInUseException;
+
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -145,6 +149,37 @@ public class ModifierServiceImplTest {
                 .id(1L)
                 .name("Testing")
                 .build();
+    }
+
+    @Test
+    public void deleteModifier_failWhenOrdered()
+    {
+        when(modifierRepository.findById(1L)).thenReturn(Optional.of(activeModifier()));
+        when(modifierRepository.countOrderItemModifiers(1L)).thenReturn(2L);
+        assertThrows(ModifierInUseException.class, () -> modifierService.deleteModifier(1L));
+        verify(modifierRepository, never()).delete(any());
+    }
+
+    @Test
+    public void getModifiersByStoreId_returnsTheStoresModifiers()
+    {
+        Modifier modifier = Modifier.builder().id(3L).store(Store.builder().id(1L).name("Main").build())
+                .ingredient(Ingredient.builder().id(1L).name("Egg").build())
+                .name("Extra egg").priceDelta(BigDecimal.TEN).ingredientQty(BigDecimal.ONE).isAvailable(true).build();
+        when(storeRepository.existsById(1L)).thenReturn(true);
+        when(modifierRepository.findByStoreIdOrderByName(1L)).thenReturn(List.of(modifier));
+
+        List<ModifierResponse> result = modifierService.getModifiersByStoreId(1L);
+
+        assertEquals(1, result.size());
+        assertEquals("Extra egg", result.getFirst().name());
+    }
+
+    @Test
+    public void getModifiersByStoreId_failNotFoundStore()
+    {
+        when(storeRepository.existsById(1L)).thenReturn(false);
+        assertThrows(StoreNotFoundException.class, () -> modifierService.getModifiersByStoreId(1L));
     }
 
     private Store activeStore()

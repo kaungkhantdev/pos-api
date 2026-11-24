@@ -14,7 +14,7 @@ import java.io.Serializable;
 @Getter
 @NoArgsConstructor
 @EqualsAndHashCode()
-public class ReceiptItemId implements Serializable {
+public class RecipeItemId implements Serializable {
     @Column(name = "product_id")
     private Long productId;
 
