@@ -1,6 +1,7 @@
 package com.astronity.pos.kitchen.controller;
 
 import com.astronity.pos.common.response.ApiResponse;
+import com.astronity.pos.kitchen.dto.StationOptionResponse;
 import com.astronity.pos.kitchen.dto.StationRequest;
 import com.astronity.pos.kitchen.dto.StationResponse;
 import com.astronity.pos.kitchen.service.StationService;
@@ -47,5 +48,11 @@ public class StationController {
     {
         stationService.deleteStation(id);
         return ApiResponse.ok();
+    }
+
+    @GetMapping("/options")
+    public ApiResponse<List<StationOptionResponse>> getStationOptions(@RequestParam("storeId") Long storeId)
+    {
+        return ApiResponse.ok(stationService.getStationOptionsByStoreId(storeId));
     }
 }

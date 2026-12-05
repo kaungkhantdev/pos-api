@@ -1,5 +1,6 @@
 package com.astronity.pos.kitchen.service.impl;
 
+import com.astronity.pos.kitchen.dto.StationOptionResponse;
 import com.astronity.pos.kitchen.dto.StationRequest;
 import com.astronity.pos.kitchen.dto.StationResponse;
 import com.astronity.pos.kitchen.entity.Station;
@@ -84,5 +85,10 @@ public class StationServiceImpl implements StationService {
                 .stream()
                 .map(stationMapper::toStationResponse)
                 .toList();
+    }
+
+    @Override
+    public List<StationOptionResponse> getStationOptionsByStoreId(Long storeId) {
+        return stationRepository.findOptionByStoreId(storeId);
     }
 }

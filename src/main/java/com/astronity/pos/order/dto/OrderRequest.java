@@ -1,46 +1,49 @@
 package com.astronity.pos.order.dto;
 
-import com.astronity.pos.order.enums.OrderStatus;
+import com.astronity.pos.order.enums.DiscountType;
 import com.astronity.pos.order.enums.OrderType;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
-public record OrderRequest (
+/**
+ * Creates an order from the POS cart, or (PUT) updates an open order.
+ * {@code items} are the lines not sent to the kitchen yet: on update they replace the order's pending lines.
+ * Lines already sent can only be voided.
+ */
+public record OrderRequest(
         @NotNull(message = "Store Id is required.")
         @Min(value = 1, message = "Store ID must be greater than 0")
         Long storeId,
 
-        @NotNull(message = "Order Type is required")
+        @NotNull(message = "Order type is required")
         OrderType orderType,
 
-        @NotNull(message = "Order Status is required")
-        OrderStatus orderStatus,
+        /** dine-in: the tables the party sits at */
+        List<@NotNull Long> tableIds,
 
-        String description,
-
-        @NotNull(message = "Customer Id is required.")
-        @Min(value = 1, message = "Customer Id must be greater than 0")
-        Long customerId,
-
-        @NotNull(message = "User Id is required.")
-        @Min(value = 1, message = "User Id must be greater than 0")
-        Long userId,
-
+        @Min(value = 1, message = "Guests must be at least 1")
+        @Max(value = 99, message = "Guests must be at most 99")
         Integer guests,
 
-        @NotNull(message = "Subtotal is required.")
-        BigDecimal subtotal,
+        /** null = walk-in */
+        Long customerId,
 
-        @NotNull(message = "Tax Rate is required.")
-        BigDecimal taxRate,
+        /** delivery orders only */
+        @Valid
+        DeliveryRequest delivery,
 
-        @NotNull(message = "Tax Amount is required.")
-        BigDecimal taxAmount,
+        @NotNull(message = "Items are required")
+        List<@Valid @NotNull OrderLineRequest> items,
 
-        @NotNull(message = "Total is required.")
-        BigDecimal total,
+        /** null = no discount */
+        DiscountType discountType,
 
+        @DecimalMin(value = "0", message = "Discount can't be negative")
+        BigDecimal discountValue,
+
+        @Size(max = 255, message = "Note must be at most 255 characters")
         String note
 ) {}

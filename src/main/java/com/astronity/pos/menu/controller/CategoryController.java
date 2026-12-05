@@ -2,6 +2,7 @@ package com.astronity.pos.menu.controller;
 
 import com.astronity.pos.common.response.ApiResponse;
 import com.astronity.pos.menu.dto.CategoryListResponse;
+import com.astronity.pos.menu.dto.CategoryOptionResponse;
 import com.astronity.pos.menu.dto.CategoryRequest;
 import com.astronity.pos.menu.dto.CategoryResponse;
 import com.astronity.pos.menu.service.CategoryService;
@@ -9,6 +10,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.*;
 
@@ -58,5 +60,12 @@ public class CategoryController {
     {
         categoryService.deleteCategory(id);
         return ApiResponse.ok();
+    }
+
+    @GetMapping("/options")
+    public ApiResponse<List<CategoryOptionResponse>> getCategoryOptions(
+            @RequestParam("storeId") Long storeId
+    ) {
+        return ApiResponse.ok(categoryService.getCategoryOptionByStoreId(storeId));
     }
 }

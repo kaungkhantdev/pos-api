@@ -1,6 +1,7 @@
 package com.astronity.pos.customer.controller;
 
 import com.astronity.pos.common.response.ApiResponse;
+import com.astronity.pos.customer.dto.CustomerOrderResponse;
 import com.astronity.pos.customer.dto.CustomerRequest;
 import com.astronity.pos.customer.dto.CustomerResponse;
 import com.astronity.pos.customer.service.CustomerService;
@@ -8,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +21,7 @@ import java.util.List;
 public class CustomerController {
     private final CustomerService customerService;
 
-    // GET /api/v1/customers?storeId=1&search=john&page=0&size=20
+    /** GET /api/v1/customer?storeId=1&search=anong&page=0&size=20 (search matches name, email or phone digits) */
     @GetMapping
     public ApiResponse<List<CustomerResponse>> getCustomers(
             @RequestParam Long storeId,
@@ -36,6 +38,16 @@ public class CustomerController {
         return ApiResponse.ok(customerService.getCustomerById(id));
     }
 
+    /** Purchase History: paid orders, newest first */
+    @GetMapping("/{id}/orders")
+    public ApiResponse<List<CustomerOrderResponse>> getCustomerOrders(
+            @PathVariable Long id,
+            @ParameterObject @PageableDefault(size = 20, sort = "closedAt", direction = Sort.Direction.DESC) Pageable pageable
+    )
+    {
+        return ApiResponse.ok(customerService.getCustomerOrders(id, pageable));
+    }
+
     @PostMapping
     public ApiResponse<CustomerResponse> createCustomer(@Valid @RequestBody CustomerRequest request)
     {
@@ -49,5 +61,13 @@ public class CustomerController {
     )
     {
         return ApiResponse.ok(customerService.updateCustomer(id, request));
+    }
+
+    /** past orders are kept as walk-ins */
+    @DeleteMapping("/{id}")
+    public ApiResponse<Void> deleteCustomer(@PathVariable Long id)
+    {
+        customerService.deleteCustomer(id);
+        return ApiResponse.ok();
     }
 }

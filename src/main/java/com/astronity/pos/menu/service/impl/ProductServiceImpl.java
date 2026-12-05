@@ -28,6 +28,8 @@ import com.astronity.pos.store.exception.StoreNotFoundException;
 import com.astronity.pos.store.repository.StoreRepository;
 import com.astronity.pos.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +42,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ProductServiceImpl implements ProductService {
     static final String OPENING_STOCK_REASON = "opening_stock";
+    static final int LOW_STOCK_AT = 5;
 
     private final ProductRepository productRepository;
     private final StoreRepository storeRepository;
@@ -166,6 +169,15 @@ public class ProductServiceImpl implements ProductService {
         return productRepository.findDetailedById(id)
                 .map(productMapper::toProductResponse)
                 .orElseThrow(() -> new ProductNotFoundException(id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ProductResponse> getProducts(Long storeId, String search, Long categoryId, Long stationId,
+                                             Boolean available, boolean lowStock, Pageable pageable) {
+        return productRepository.findList(storeId, CategoryServiceImpl.toNamePattern(search), categoryId,
+                        stationId, available, lowStock ? LOW_STOCK_AT : null, pageable)
+                .map(productMapper::toProductResponse);
     }
 
     /** bought-in items track stock and have no recipe; made-to-order items need one */

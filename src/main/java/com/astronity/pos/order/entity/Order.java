@@ -1,6 +1,8 @@
 package com.astronity.pos.order.entity;
 
 import com.astronity.pos.customer.entity.Customer;
+import com.astronity.pos.kitchen.entity.KitchenTicket;
+import com.astronity.pos.table.entity.DiningTable;
 import com.astronity.pos.order.enums.DiscountType;
 import com.astronity.pos.order.enums.OrderStatus;
 import com.astronity.pos.order.enums.OrderType;
@@ -9,10 +11,13 @@ import com.astronity.pos.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(
@@ -58,7 +63,8 @@ public class Order {
     )
     private Store store;
 
-    @Column(nullable = false, unique = true)
+    /** e.g. ORD-1042; set right after the first insert, from the id */
+    @Column(name = "order_no")
     private String orderNo;
 
     /** takeaway pickup number shown to the guest, e.g. A-232 (from order_sequences) */
@@ -98,6 +104,7 @@ public class Order {
     @Column()
     private Integer guests;
 
+    @Builder.Default
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal subtotal = BigDecimal.ZERO;
 
@@ -116,12 +123,16 @@ public class Order {
     @Column(name = "discount_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal discountAmount = BigDecimal.ZERO;
 
+    /** copied from the store when the order is opened, e.g. 7.00 = 7% */
+    @Builder.Default
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal taxRate = BigDecimal.ZERO;
 
+    @Builder.Default
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal taxAmount = BigDecimal.ZERO;
 
+    @Builder.Default
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total = BigDecimal.ZERO;
 
@@ -137,12 +148,62 @@ public class Order {
     private String note;
 
     @CreationTimestamp
+    @Column(name = "opened_at", nullable = false, updatable = false)
     private LocalDateTime openedAt;
 
     /** set by Hold on the POS, cleared when the order is resumed */
     @Column(name = "held_at")
     private LocalDateTime heldAt;
 
-    @UpdateTimestamp
+    /** set when the order is paid in full or cancelled */
+    @Column(name = "closed_at")
     private LocalDateTime closedAt;
+
+    /** dine-in: the tables the party sits at (more than one after a merge) */
+    @Builder.Default
+    @ManyToMany
+    @JoinTable(
+            name = "order_tables",
+            joinColumns = @JoinColumn(name = "order_id", foreignKey = @ForeignKey(name = "fk_order_tables_order")),
+            inverseJoinColumns = @JoinColumn(name = "table_id", foreignKey = @ForeignKey(name = "fk_order_tables_table"))
+    )
+    @OrderBy("name")
+    private Set<DiningTable> tables = new LinkedHashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<OrderItem> items = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    @OrderBy("id")
+    private List<KitchenTicket> tickets = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    @OrderBy("id")
+    private List<Payment> payments = new ArrayList<>();
+
+    /** items that count towards the bill */
+    public List<OrderItem> activeItems() {
+        return items.stream().filter(i -> !i.isVoid()).toList();
+    }
+
+    /** money taken, refunds not subtracted */
+    public BigDecimal paidAmount() {
+        return payments.stream().map(Payment::getAmount).filter(a -> a.signum() > 0)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** money given back, as a positive number */
+    public BigDecimal refundedAmount() {
+        return payments.stream().map(Payment::getAmount).filter(a -> a.signum() < 0)
+                .reduce(BigDecimal.ZERO, BigDecimal::add).negate();
+    }
+
+    /** what is still to pay; never negative (a refund doesn't make the order due again) */
+    public BigDecimal dueAmount() {
+        return total.subtract(paidAmount()).max(BigDecimal.ZERO);
+    }
 }

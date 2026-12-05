@@ -47,9 +47,10 @@ public class DiningTable {
     @Column(nullable = false)
     private String seat;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private DiningTableStatus status = DiningTableStatus.AVAILABLE;
+    private DiningTableStatus status = DiningTableStatus.available;
 
     @Column(name = "reserved_for")
     private LocalDateTime reservedFor;

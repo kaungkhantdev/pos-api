@@ -6,15 +6,34 @@ import com.astronity.pos.menu.dto.ProductResponse;
 import com.astronity.pos.menu.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping(path = "/api/{version}/product", version = "v1")
 @RequiredArgsConstructor
 public class ProductController {
     private final ProductService productService;
+
+    @GetMapping
+    public ApiResponse<List<ProductResponse>> getProducts(
+            @RequestParam Long storeId,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Long stationId,
+            @RequestParam(required = false) Boolean available,
+            @RequestParam(defaultValue = "false") boolean lowStock,
+            @ParameterObject @PageableDefault(size = 20, sort = "name") Pageable pageable
+    )
+    {
+        return ApiResponse.ok(productService.getProducts(storeId, search, categoryId, stationId, available, lowStock, pageable));
+    }
 
     @PostMapping
     public ApiResponse<ProductResponse> createProduct(

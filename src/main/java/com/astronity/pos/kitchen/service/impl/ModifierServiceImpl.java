@@ -31,18 +31,19 @@ public class ModifierServiceImpl implements ModifierService {
     @Override
     @Transactional
     public ModifierResponse createModifier(ModifierRequest request) {
-        Ingredient ingredient = ingredientRepository.findById(request.ingredientId())
-                .orElseThrow(() -> new IngredientNotFoundException(request.ingredientId()));
+        Ingredient ingredient = findIngredient(request.ingredientId());
         Store store = storeRepository.findById(request.storeId())
                 .orElseThrow(() ->  new StoreNotFoundException(request.storeId()));
 
         Modifier modifier = Modifier.builder()
                 .ingredient(ingredient)
                 .store(store)
-                .name(request.name())
+                .name(request.name().trim())
                 .priceDelta(request.priceDelta())
-                .ingredientQty(request.ingredientQty())
-                .isAvailable(request.isAvailable())
+                // the amount only means something with an ingredient
+                .ingredientQty(ingredient == null ? null : request.ingredientQty())
+                // @Builder skips the field's "= false", so a missing value would be saved as NULL
+                .isAvailable(Boolean.TRUE.equals(request.isAvailable()))
                 .build();
         return modifierMapper.toResponse(modifierRepository.save(modifier));
     }
@@ -52,19 +53,27 @@ public class ModifierServiceImpl implements ModifierService {
     public ModifierResponse updateModifier(Long id, ModifierRequest request) {
         Modifier modifier = modifierRepository.findById(id)
                 .orElseThrow(() -> new ModifierNotFoundException(id));
-        Ingredient ingredient = ingredientRepository.findById(request.ingredientId())
-                .orElseThrow(() -> new IngredientNotFoundException(request.ingredientId()));
+        Ingredient ingredient = findIngredient(request.ingredientId());
         Store store = storeRepository.findById(request.storeId())
                 .orElseThrow(() ->  new StoreNotFoundException(request.storeId()));
 
         modifier.setIngredient(ingredient);
         modifier.setStore(store);
-        modifier.setName(request.name());
+        modifier.setName(request.name().trim());
         modifier.setPriceDelta(request.priceDelta());
-        modifier.setIngredientQty(request.ingredientQty());
-        modifier.setIsAvailable(request.isAvailable());
+        modifier.setIngredientQty(ingredient == null ? null : request.ingredientQty());
+        modifier.setIsAvailable(Boolean.TRUE.equals(request.isAvailable()));
 
         return modifierMapper.toResponse(modifier);
+    }
+
+    /** null when the modifier uses no ingredient */
+    private Ingredient findIngredient(Long id) {
+        if (id == null) {
+            return null;
+        }
+        return ingredientRepository.findById(id)
+                .orElseThrow(() -> new IngredientNotFoundException(id));
     }
 
     @Override

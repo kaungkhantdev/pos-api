@@ -2,6 +2,7 @@ package com.astronity.pos.inventory.controller;
 
 import com.astronity.pos.common.response.ApiResponse;
 import com.astronity.pos.inventory.dto.CreateIngredientRequest;
+import com.astronity.pos.inventory.dto.IngredientOptionResponse;
 import com.astronity.pos.inventory.dto.IngredientResponse;
 import com.astronity.pos.inventory.dto.UpdateIngredientRequest;
 import com.astronity.pos.inventory.service.IngredientService;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping(path = "/api/{version}/ingredients", version = "v1")
+@RequestMapping(path = "/api/{version}/ingredient", version = "v1")
 @RequiredArgsConstructor
 public class IngredientController {
     private final IngredientService ingredientService;
@@ -61,5 +62,11 @@ public class IngredientController {
     {
         ingredientService.deleteIngredient(id);
         return ApiResponse.ok();
+    }
+
+    @GetMapping("/options")
+    public ApiResponse<List<IngredientOptionResponse>> getIngredientOptionsByStoreId(@RequestParam("storeId") Long storeId)
+    {
+        return ApiResponse.ok(ingredientService.getIngredientOptionsByStoreId(storeId));
     }
 }

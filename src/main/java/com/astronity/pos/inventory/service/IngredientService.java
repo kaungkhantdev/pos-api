@@ -1,6 +1,7 @@
 package com.astronity.pos.inventory.service;
 
 import com.astronity.pos.inventory.dto.CreateIngredientRequest;
+import com.astronity.pos.inventory.dto.IngredientOptionResponse;
 import com.astronity.pos.inventory.dto.IngredientResponse;
 import com.astronity.pos.inventory.dto.UpdateIngredientRequest;
 import org.springframework.data.domain.Page;
@@ -15,4 +16,5 @@ public interface IngredientService {
     void deleteIngredient(Long id);
     IngredientResponse getIngredientById(Long id);
     Page<IngredientResponse> getIngredientsByStoreId(Long storeId, Pageable pageable);
+    List<IngredientOptionResponse> getIngredientOptionsByStoreId(Long storeId);
 }

@@ -44,7 +44,8 @@ public class Modifier {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal priceDelta;
 
-    @Column(nullable = false, precision = 12, scale = 3)
+    /** only with an ingredient; NULL in the table otherwise */
+    @Column(precision = 12, scale = 3)
     private BigDecimal ingredientQty;
 
     @Column(nullable = false)

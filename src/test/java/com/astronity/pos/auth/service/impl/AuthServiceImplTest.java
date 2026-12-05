@@ -14,6 +14,8 @@ import com.astronity.pos.user.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import com.astronity.pos.common.audit.AuditAction;
+import com.astronity.pos.common.audit.AuditLogger;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -35,13 +37,14 @@ class AuthServiceImplTest {
     @Mock JwtTokenService jwtTokenService;
     @Mock RefreshTokenService refreshTokenService;
     @Mock UserService userService;
+    @Mock AuditLogger auditLogger;
 
     AuthServiceImpl authService;
     final LoginResponse expected = new LoginResponse("access-token", "raw-refresh-token");
 
     @BeforeEach
     void setUp() {
-        authService = new AuthServiceImpl(userService, passwordEncoder, jwtTokenService, refreshTokenService, CLOCK);
+        authService = new AuthServiceImpl(userService, passwordEncoder, jwtTokenService, refreshTokenService, CLOCK, auditLogger);
     }
 
     // ---------- login ----------
@@ -148,5 +151,23 @@ class AuthServiceImplTest {
 
     private UserAccountResponse account(UserStatus status, int failedAttempts, LocalDateTime lockedUntil) {
         return new UserAccountResponse(1L, "admin", HASH, status, failedAttempts, lockedUntil);
+    }
+
+    @Test
+    void everySignInIsWrittenToTheActivityLog() {
+        when(userService.findAccount("nobody")).thenReturn(java.util.Optional.empty());
+        assertThrows(InvalidCredentialsException.class,
+                () -> authService.login(new com.astronity.pos.auth.dto.LoginRequest("nobody", "x")));
+        verify(auditLogger).record(isNull(), eq(AuditAction.failed_signin), eq("user"), isNull(), eq("nobody"), eq(false), anyString());
+    }
+
+    @Test
+    void ordinalsReadNaturally() {
+        assertEquals("1st", AuthServiceImpl.ordinal(1));
+        assertEquals("2nd", AuthServiceImpl.ordinal(2));
+        assertEquals("3rd", AuthServiceImpl.ordinal(3));
+        assertEquals("5th", AuthServiceImpl.ordinal(5));
+        assertEquals("11th", AuthServiceImpl.ordinal(11));
+        assertEquals("22nd", AuthServiceImpl.ordinal(22));
     }
 }

@@ -1,6 +1,7 @@
 package com.astronity.pos.inventory.service.impl;
 
 import com.astronity.pos.inventory.dto.CreateIngredientRequest;
+import com.astronity.pos.inventory.dto.IngredientOptionResponse;
 import com.astronity.pos.inventory.dto.IngredientResponse;
 import com.astronity.pos.inventory.dto.UpdateIngredientRequest;
 import com.astronity.pos.inventory.entity.Ingredient;
@@ -125,5 +126,10 @@ public class IngredientServiceImpl implements IngredientService {
     public Page<IngredientResponse> getIngredientsByStoreId(Long storeId, Pageable pageable) {
         return ingredientRepository.findByStoreId(storeId, pageable)
                 .map(ingredientMapper::toIngredientResponse);
+    }
+
+    @Override
+    public List<IngredientOptionResponse> getIngredientOptionsByStoreId(Long storeId) {
+        return ingredientRepository.findOptionsByStoreId(storeId);
     }
 }

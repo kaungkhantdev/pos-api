@@ -1,5 +1,7 @@
 package com.astronity.pos.kitchen.dto;
 
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -13,7 +15,7 @@ public record ModifierRequest(
         @Min(value = 1, message = "Store id must be greater than 0.")
         Long storeId,
 
-        @NotNull(message = "Ingredient Id is required")
+        // optional: null = no stock is deducted when the modifier is chosen (e.g. "Extra spicy")
         @Min(value = 1, message = "Ingredient id must be greater than 0.")
         Long ingredientId,
 
@@ -22,10 +24,17 @@ public record ModifierRequest(
         String name,
 
         @NotNull(message = "Price delta is required.")
+        @DecimalMin(value = "0", message = "Price delta can't be negative.")
         BigDecimal priceDelta,
 
-        @NotNull(message = "Ingredient Qty is required.")
+        // required only with an ingredient, see isIngredientQty()
         BigDecimal ingredientQty,
 
         Boolean isAvailable
-) {}
+) {
+    /** named for the ingredientQty property, so a failure is reported on that field */
+    @AssertTrue(message = "Ingredient Qty is required when an ingredient is chosen.")
+    public boolean isIngredientQty() {
+        return ingredientId == null || (ingredientQty != null && ingredientQty.signum() > 0);
+    }
+}

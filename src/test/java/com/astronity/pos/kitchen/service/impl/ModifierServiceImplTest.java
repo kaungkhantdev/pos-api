@@ -133,6 +133,53 @@ public class ModifierServiceImplTest {
         assertSame(existingModifier.getStore(), store);
     }
 
+    @Test
+    public void createModifier_withoutIngredient()
+    {
+        // e.g. "Extra spicy": no stock is deducted, so no ingredient or amount
+        var request = new ModifierRequest(1L, null, "  Extra spicy ", BigDecimal.ZERO, BigDecimal.valueOf(5), null);
+        when(storeRepository.findById(1L)).thenReturn(Optional.of(store));
+        when(modifierRepository.save(any(Modifier.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ModifierResponse result = modifierService.createModifier(request);
+
+        verify(ingredientRepository, never()).findById(any());
+        assertNull(result.ingredientId());
+        assertNull(result.ingredientName());
+        assertNull(result.ingredientQty()); // dropped: it means nothing without an ingredient
+        assertEquals("Extra spicy", result.name());
+        assertFalse(result.isAvailable()); // missing → not available, never NULL
+    }
+
+    @Test
+    public void updateModifier_canRemoveTheIngredient()
+    {
+        Modifier existing = Modifier.builder().id(1L).store(store).ingredient(ingredient)
+                .name("Add egg").priceDelta(BigDecimal.TEN).ingredientQty(BigDecimal.ONE).isAvailable(true).build();
+        when(modifierRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(storeRepository.findById(1L)).thenReturn(Optional.of(store));
+
+        modifierService.updateModifier(1L,
+                new ModifierRequest(1L, null, "Add egg", BigDecimal.TEN, BigDecimal.ONE, true));
+
+        assertNull(existing.getIngredient());
+        assertNull(existing.getIngredientQty());
+    }
+
+    @Test
+    public void getModifiersByStoreId_listsModifiersWithoutIngredient()
+    {
+        Modifier spicy = Modifier.builder().id(4L).store(Store.builder().id(1L).name("Main").build())
+                .name("Extra spicy").priceDelta(BigDecimal.ZERO).isAvailable(true).build();
+        when(storeRepository.existsById(1L)).thenReturn(true);
+        when(modifierRepository.findByStoreIdOrderByName(1L)).thenReturn(List.of(spicy));
+
+        ModifierResponse result = modifierService.getModifiersByStoreId(1L).getFirst();
+
+        assertNull(result.ingredientId());
+        assertNull(result.ingredientName());
+    }
+
     private ModifierRequest activeModifierRequest() {
         return new ModifierRequest(
                 1L,
