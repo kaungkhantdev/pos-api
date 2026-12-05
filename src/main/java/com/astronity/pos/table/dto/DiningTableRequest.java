@@ -1,35 +1,26 @@
 package com.astronity.pos.table.dto;
 
-import com.astronity.pos.table.enums.DiningTableStatus;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import com.astronity.pos.table.enums.TableSection;
+import jakarta.validation.constraints.*;
 
-import java.time.LocalDateTime;
-
-public record DiningTableRequest (
+/** Add / edit a table on the floor plan. Status changes through the table actions, not here. */
+public record DiningTableRequest(
         @NotNull(message = "Store ID is required")
         @Min(value = 1, message = "Store ID must be greater than 0")
         Long storeId,
 
-        Long customerId,
-
         @NotBlank(message = "Name is required")
-        @Size(min = 3, max = 100, message = "Name must be greater than 0 word")
+        @Size(max = 12, message = "Name must be at most 12 characters")
         String name,
 
-        @NotBlank(message = "Section is required")
-        @Min(value = 1, message = "Section must be greater than 0 word")
-        String section,
+        @NotNull(message = "Section is required")
+        TableSection section,
 
-        DiningTableStatus status,
-
-        String seat,
-
-        LocalDateTime reservedFor,
+        @NotNull(message = "Seats is required")
+        @Min(value = 1, message = "A table needs at least 1 seat")
+        @Max(value = 30, message = "A table has at most 30 seats")
+        Integer seats,
 
         Integer posX,
-
-        Integer psxY
+        Integer posY
 ) {}

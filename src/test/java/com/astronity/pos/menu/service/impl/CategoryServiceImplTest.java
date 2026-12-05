@@ -15,6 +15,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.util.Optional;
 
@@ -159,5 +161,30 @@ public class CategoryServiceImplTest {
         );
     }
 
+    @Test
+    public void getCategories_passesSearchAsLikePatternAndStatus()
+    {
+        Pageable pageable = PageRequest.of(1, 20);
+        categoryService.getCategories(1L, "  SuShi ", false, pageable);
+        verify(categoryRepository).findListByStoreId(1L, "%sushi%", false, pageable);
+    }
+
+    @Test
+    public void getCategories_noFiltersWhenSearchBlankAndStatusMissing()
+    {
+        Pageable pageable = PageRequest.of(0, 20);
+        categoryService.getCategories(1L, "   ", null, pageable);
+        verify(categoryRepository).findListByStoreId(1L, null, null, pageable);
+    }
+
+    @Test
+    public void toNamePattern_matchesWildcardsLiterally()
+    {
+        assertNull(CategoryServiceImpl.toNamePattern(null));
+        assertNull(CategoryServiceImpl.toNamePattern(""));
+        assertEquals("%50\\% off%", CategoryServiceImpl.toNamePattern("50% OFF"));
+        assertEquals("%set\\_a%", CategoryServiceImpl.toNamePattern("Set_A"));
+        assertEquals("%a\\\\b%", CategoryServiceImpl.toNamePattern("a\\b"));
+    }
 
 }

@@ -35,7 +35,7 @@ public class Customer {
     @Column(columnDefinition = "TEXT")
     private String phone;
 
-    @Column(columnDefinition = "email")
+    @Column(columnDefinition = "TEXT")
     private String email;
 
     @Column(

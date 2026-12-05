@@ -23,6 +23,8 @@ You don't need Maven installed; use `./mvnw`.
 
 ## Getting started
 
+> Step-by-step setup for MySQL, MinIO, sign-in and pos-web, with or without Docker: [LOCAL_SETUP.md](LOCAL_SETUP.md).
+
 1. Create the database
 
    ```sql
@@ -37,7 +39,7 @@ You don't need Maven installed; use `./mvnw`.
    
    ```properties
    spring.datasource.url=jdbc:mysql://localhost:3306/pos
-   spring.datasource.username=${DB_USERNAME}
+   spring.datasource.username=${DB_USER_NAME}
    spring.datasource.password=${DB_PASSWORD}
    spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
    
@@ -49,7 +51,7 @@ You don't need Maven installed; use `./mvnw`.
    Example:
    
    ```bash
-   export DB_USERNAME=root
+   export DB_USER_NAME=root
    export DB_PASSWORD=your_password
    ```
 
@@ -126,7 +128,8 @@ Code is grouped by feature, then by layer:
 src/main/java/com/astronity/pos/
 ├── PosApplication.java
 ├── common/          ← config, exception handling, audit, number generators, constant
-├── auth/            ← users, roles, permissions, login
+├── auth/            ← login, logout, refresh_tokens, JWT
+├── user/            ← users, roles, permissions
 ├── store/           ← store settings, printers, payment methods
 ├── menu/            ← categories, products, modifiers
 ├── table/           ← dining tables, merge and transfer

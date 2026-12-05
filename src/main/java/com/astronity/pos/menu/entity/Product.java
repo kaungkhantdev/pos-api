@@ -1,10 +1,15 @@
 package com.astronity.pos.menu.entity;
 
+import com.astronity.pos.inventory.entity.Ingredient;
+import com.astronity.pos.inventory.entity.RecipeItem;
+import com.astronity.pos.kitchen.entity.Modifier;
+import com.astronity.pos.kitchen.entity.Station;
 import com.astronity.pos.store.entity.Store;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.util.*;
 
 @Entity
 @Table(
@@ -78,18 +83,78 @@ public class Product {
     )
     private BigDecimal price;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    /**
+     * Cost of one unit for bought-in products (no recipe).
+     * null = cost comes from recipe_items x ingredients.cost_per_unit.
+     */
+    @Column(name = "cost_price", precision = 12, scale = 4)
+    private BigDecimal costPrice;
+
+    /** null = no photo */
+    @Column(columnDefinition = "TEXT")
     private String imageUrl;
 
+    @Builder.Default
     @Column
     private Boolean isAvailable = true;
 
+    @Builder.Default
     @Column
     private Boolean isFavorite = false;
 
+    /** true = bought-in item with its own stock; false = made to order from {@link #recipe} */
+    @Builder.Default
     @Column
     private Boolean trackStock = false;
 
+    /** bought-in items only; changed together with a stock_movements row, never from the edit form */
+    @Builder.Default
     @Column
     private Integer stockQty = 0;
+
+    /** ingredients used per item sold (made-to-order items only) */
+    @Builder.Default
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<RecipeItem> recipe = new ArrayList<>();
+
+    /** modifiers the cashier can pick for this item */
+    @Builder.Default
+    @ManyToMany
+    @JoinTable(
+            name = "product_modifiers",
+            joinColumns = @JoinColumn(name = "product_id"),
+            inverseJoinColumns = @JoinColumn(name = "modifier_id")
+    )
+    private Set<Modifier> modifiers = new LinkedHashSet<>();
+
+    /** one recipe row: how much of an ingredient one item uses */
+    public record RecipeLine(Ingredient ingredient, BigDecimal qty) {}
+
+    /**
+     * Makes the recipe exactly {@code lines}. A row for an ingredient that stays is updated in place:
+     * removing and re-adding it would insert before the delete and break the (product, ingredient) key.
+     */
+    public void replaceRecipe(List<RecipeLine> lines) {
+        Map<Long, RecipeLine> wanted = new LinkedHashMap<>();
+        lines.forEach(line -> wanted.put(line.ingredient().getId(), line));
+
+        recipe.removeIf(item -> !wanted.containsKey(item.getIngredient().getId()));
+        for (RecipeLine line : wanted.values()) {
+            recipe.stream()
+                    .filter(item -> item.getIngredient().getId().equals(line.ingredient().getId()))
+                    .findFirst()
+                    .ifPresentOrElse(
+                            item -> item.setQty(line.qty()),
+                            () -> recipe.add(RecipeItem.builder()
+                                    .product(this)
+                                    .ingredient(line.ingredient())
+                                    .qty(line.qty())
+                                    .build()));
+        }
+    }
+
+    public void replaceModifiers(Collection<Modifier> chosen) {
+        modifiers.clear();
+        modifiers.addAll(chosen);
+    }
 }

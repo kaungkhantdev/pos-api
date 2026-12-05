@@ -9,8 +9,13 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+
 @Configuration
 public class OpenApiConfig {
+    private static final String BEARER = "bearerAuth";
 
     // Global API Information
     @Bean
@@ -18,7 +23,13 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("POS API Documentation")
-                        .description("This is the REST API documentation for my Spring Boot application."));
+                        .description("This is the REST API documentation for my Spring Boot application."))
+                .components(new Components()
+                        .addSecuritySchemes(BEARER, new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")))
+                .addSecurityItem(new SecurityRequirement().addList(BEARER));
     }
 
     @Bean

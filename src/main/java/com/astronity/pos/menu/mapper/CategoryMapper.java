@@ -17,4 +17,5 @@ public class CategoryMapper {
                 category.getIsActive()
         );
     }
+
 }

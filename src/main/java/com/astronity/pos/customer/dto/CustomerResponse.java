@@ -10,6 +10,8 @@ public record CustomerResponse(
         String fullName,
         String phone,
         String email,
+        /** paid orders */
+        long orderCount,
         BigDecimal totalSpent,
         LocalDateTime lastVisitAt
 ) {}

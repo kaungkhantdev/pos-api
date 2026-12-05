@@ -4,9 +4,11 @@ import com.astronity.pos.customer.dto.CustomerResponse;
 import com.astronity.pos.customer.entity.Customer;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+
 @Component
 public class CustomerMapper {
-    public CustomerResponse toCustomerResponse(Customer customer) {
+    public CustomerResponse toCustomerResponse(Customer customer, long orderCount) {
         return new CustomerResponse(
                 customer.getId(),
                 customer.getStore().getId(),
@@ -14,7 +16,8 @@ public class CustomerMapper {
                 customer.getFullName(),
                 customer.getPhone(),
                 customer.getEmail(),
-                customer.getTotalSpent(),
+                orderCount,
+                customer.getTotalSpent() == null ? BigDecimal.ZERO : customer.getTotalSpent(),
                 customer.getLastVisitAt()
         );
     }

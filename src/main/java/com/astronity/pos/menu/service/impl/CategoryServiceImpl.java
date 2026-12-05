@@ -1,5 +1,7 @@
 package com.astronity.pos.menu.service.impl;
 
+import com.astronity.pos.menu.dto.CategoryListResponse;
+import com.astronity.pos.menu.dto.CategoryOptionResponse;
 import com.astronity.pos.menu.dto.CategoryRequest;
 import com.astronity.pos.menu.dto.CategoryResponse;
 import com.astronity.pos.menu.entity.Category;
@@ -12,7 +14,12 @@ import com.astronity.pos.store.exception.StoreNotFoundException;
 import com.astronity.pos.store.repository.StoreRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -66,5 +73,28 @@ public class CategoryServiceImpl implements CategoryService {
         return categoryMapper.toCategoryResponse(
                 categoryRepository.findById(id).orElseThrow(() -> new CategoryNotFoundException(id))
         );
+    }
+
+    @Override
+    public Page<CategoryListResponse> getCategories(Long storeId, String search, Boolean active, Pageable pageable) {
+        return categoryRepository.findListByStoreId(storeId, toNamePattern(search), active, pageable);
+    }
+
+    @Override
+    public List<CategoryOptionResponse> getCategoryOptionByStoreId(Long storeId)
+    {
+        return categoryRepository.findOptionsByStoreId(storeId);
+    }
+
+    /** "Sushi_1" → "%sushi\_1%"; % and _ in the search are matched literally */
+    static String toNamePattern(String search) {
+        if (search == null || search.isBlank()) {
+            return null;
+        }
+        String escaped = search.trim().toLowerCase(Locale.ROOT)
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + escaped + "%";
     }
 }

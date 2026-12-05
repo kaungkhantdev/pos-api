@@ -3,195 +3,171 @@ package com.astronity.pos.auth.service.impl;
 import com.astronity.pos.auth.dto.LoginRequest;
 import com.astronity.pos.auth.dto.LoginResponse;
 import com.astronity.pos.auth.dto.RefreshRequest;
-import com.astronity.pos.auth.entity.User;
-import com.astronity.pos.auth.enums.UserStatus;
 import com.astronity.pos.auth.exception.AccountDisabledException;
 import com.astronity.pos.auth.exception.AccountLockedException;
 import com.astronity.pos.auth.exception.InvalidCredentialsException;
-import com.astronity.pos.auth.repository.UserRepository;
 import com.astronity.pos.auth.service.JwtTokenService;
 import com.astronity.pos.auth.service.RefreshTokenService;
+import com.astronity.pos.user.dto.UserAccountResponse;
+import com.astronity.pos.user.enums.UserStatus;
+import com.astronity.pos.user.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import com.astronity.pos.common.audit.AuditAction;
+import com.astronity.pos.common.audit.AuditLogger;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-
 import java.time.*;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-public class AuthServiceImplTest {
-    private static final Clock CLOCK = Clock.fixed(
-            Instant.parse("2026-10-19T08:00:00Z"),
-            ZoneOffset.UTC);
+class AuthServiceImplTest {
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-10-19T08:00:00Z"), ZoneOffset.UTC);
     private static final LocalDateTime NOW = LocalDateTime.now(CLOCK);
+    private static final String HASH = "$2a$10$hash";
 
-    @Mock
-    UserRepository userRepository;
-    @Mock
-    PasswordEncoder passwordEncoder;
-    @Mock
-    JwtTokenService jwtTokenService;
-    @Mock
-    RefreshTokenService refreshTokenService;
+    @Mock PasswordEncoder passwordEncoder;
+    @Mock JwtTokenService jwtTokenService;
+    @Mock RefreshTokenService refreshTokenService;
+    @Mock UserService userService;
+    @Mock AuditLogger auditLogger;
 
     AuthServiceImpl authService;
-    User user;
-    RefreshRequest refreshRequest;
-    LoginResponse loginResponse;
+    final LoginResponse expected = new LoginResponse("access-token", "raw-refresh-token");
 
     @BeforeEach
     void setUp() {
-        authService = new AuthServiceImpl(
-                userRepository,
-                passwordEncoder,
-                jwtTokenService,
-                refreshTokenService,
-                CLOCK
-        );
-        user = activeUser();
-        refreshRequest = new RefreshRequest("raw-refresh-token");
-        loginResponse = new LoginResponse("access-token", "raw-refresh-token");
+        authService = new AuthServiceImpl(userService, passwordEncoder, jwtTokenService, refreshTokenService, CLOCK, auditLogger);
+    }
+
+    // ---------- login ----------
+
+    @Test
+    void login_rejectsUnknownUsername() {
+        when(userService.findAccount("nobody")).thenReturn(Optional.empty());
+
+        assertThrows(InvalidCredentialsException.class,
+                () -> authService.login(new LoginRequest("nobody", "secret")));
+        verifyNoInteractions(passwordEncoder);
     }
 
     @Test
-    void login_rejectsUnkNOWnUsername()
-    {
-        LoginRequest loginRequest = new LoginRequest("nobody", "secret");
-        when(userRepository.findByUsername("nobody"))
-                .thenReturn(Optional.empty());
-        assertThrows(
-                InvalidCredentialsException.class,
-                () -> authService.login(loginRequest)
-        );
+    void login_rejectsWrongPassword_andCountsTheAttempt() {
+        UserAccountResponse account = account(UserStatus.active, 1, null);
+        when(userService.findAccount("admin")).thenReturn(Optional.of(account));
+        when(passwordEncoder.matches("wrong", HASH)).thenReturn(false);
+
+        assertThrows(InvalidCredentialsException.class,
+                () -> authService.login(new LoginRequest("admin", "wrong")));
+
+        verify(userService).recordLoginFailure(1L, 2, null);
+        verify(userService, never()).recordLoginSuccess(any(), any());
     }
 
     @Test
-    void login_rejectsWrongPassword_andCountsTheAttempt()
-    {
-        LoginRequest loginRequest = new LoginRequest(user.getUsername(), "wrong");
+    void login_locksAccountFor15Minutes_onFifthWrongPassword() {
+        UserAccountResponse account = account(UserStatus.active, 4, null);
+        when(userService.findAccount("admin")).thenReturn(Optional.of(account));
+        when(passwordEncoder.matches("wrong", HASH)).thenReturn(false);
 
-        User user = activeUser();
-        user.setFailedLoginAttempts(1);
+        assertThrows(AccountLockedException.class,
+                () -> authService.login(new LoginRequest("admin", "wrong")));
 
-        when(userRepository.findByUsername(user.getUsername()))
-                .thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("wrong", user.getPasswordHash()))
-                .thenReturn(false);
-
-        assertThrows(
-                InvalidCredentialsException.class,
-                () -> authService.login(loginRequest)
-        );
-
-        assertEquals(2, user.getFailedLoginAttempts());
+        verify(userService).recordLoginFailure(1L, 5, NOW.plusMinutes(15));
     }
 
     @Test
-    void login_rejectsDisabledUser_withoutCheckingPassword()
-    {
-        LoginRequest loginRequest = new LoginRequest(user.getUsername(), "secret");
+    void login_rejectsDisabledUser_withoutCheckingPassword() {
+        when(userService.findAccount("admin"))
+                .thenReturn(Optional.of(account(UserStatus.disabled, 0, null)));
 
-        user.setStatus(UserStatus.disabled);
-        when(userRepository.findByUsername(user.getUsername()))
-                .thenReturn(Optional.of(user));
-        assertThrows(
-                AccountDisabledException.class,
-                () -> authService.login(loginRequest));
+        assertThrows(AccountDisabledException.class,
+                () -> authService.login(new LoginRequest("admin", "secret")));
         verify(passwordEncoder, never()).matches(any(), any());
     }
 
     @Test
-    void login_rejectsLockedUser_evenWithCorrectPassword()
-    {
-        LoginRequest loginRequest = new LoginRequest(user.getUsername(), "secret");
-        user.setLockedUntil(NOW.plusMinutes(5));
-        when(userRepository.findByUsername(user.getUsername()))
-                .thenReturn(Optional.of(user));
+    void login_rejectsLockedUser_evenWithCorrectPassword() {
+        when(userService.findAccount("admin"))
+                .thenReturn(Optional.of(account(UserStatus.active, 5, NOW.plusMinutes(5))));
 
-        assertThrows(
-                AccountLockedException.class,
-                () -> authService.login(loginRequest));
-
+        assertThrows(AccountLockedException.class,
+                () -> authService.login(new LoginRequest("admin", "secret")));
         verify(passwordEncoder, never()).matches(any(), any());
     }
 
     @Test
-    void login_locksAccountFor15Minutes_onFifthWrongPassword()
-    {
-        LoginRequest loginRequest = new LoginRequest(user.getUsername(), "wrong");
-        user.setFailedLoginAttempts(4);
-        when(userRepository.findByUsername(user.getUsername()))
-                .thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("wrong", user.getPasswordHash()))
-                .thenReturn(false);
+    void login_allowsUser_whenLockHasExpired() {
+        UserAccountResponse account = account(UserStatus.active, 5, NOW.minusMinutes(1));
+        when(userService.findAccount("admin")).thenReturn(Optional.of(account));
+        when(passwordEncoder.matches("secret", HASH)).thenReturn(true);
+        when(jwtTokenService.generateToken(account)).thenReturn("access-token");
+        when(refreshTokenService.createRefreshToken(1L)).thenReturn("raw-refresh-token");
 
-        assertThrows(
-                AccountLockedException.class,
-                () -> authService.login(loginRequest));
-        assertEquals(5, user.getFailedLoginAttempts());
-        System.out.println("Min : " + user.getLockedUntil());
-        System.out.println("Min Plus : " + NOW.plusMinutes(15));
-        assertEquals(NOW.plusMinutes(15), user.getLockedUntil());
+        LoginResponse result = authService.login(new LoginRequest("admin", "secret"));
+
+        assertEquals(expected, result);
+        verify(userService).recordLoginSuccess(1L, NOW);
+        verify(userService, never()).recordLoginFailure(anyLong(), anyInt(), any());
+    }
+
+    // ---------- refresh ----------
+
+    @Test
+    void refresh_issuesNewTokens() {
+        UserAccountResponse account = account(UserStatus.active, 0, null);
+        when(refreshTokenService.consumeRefreshToken("raw-refresh-token")).thenReturn(1L);
+        when(userService.getAccount(1L)).thenReturn(account);
+        when(jwtTokenService.generateToken(account)).thenReturn("access-token");
+        when(refreshTokenService.createRefreshToken(1L)).thenReturn("raw-refresh-token");
+
+        assertEquals(expected, authService.refresh(new RefreshRequest("raw-refresh-token")));
     }
 
     @Test
-    void login_allowsUser_whenLockHasExpired()
-    {
-        LoginRequest loginRequest = new LoginRequest(user.getUsername(), "secret");
+    void refresh_rejectsUserDisabledAfterLogin() {
+        when(refreshTokenService.consumeRefreshToken("raw-refresh-token")).thenReturn(1L);
+        when(userService.getAccount(1L)).thenReturn(account(UserStatus.disabled, 0, null));
 
-        user.setLockedUntil(NOW.minusMinutes(1));
-        when(userRepository.findByUsername(user.getUsername()))
-                .thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("secret", user.getPasswordHash()))
-            .thenReturn(true);
-        when(jwtTokenService.generateToken(user))
-                .thenReturn("access-token");
-        when(refreshTokenService.createRefreshToken(user))
-                .thenReturn("raw-refresh-token");
-
-        LoginResponse result = authService.login(loginRequest);
-
-        assertEquals(result, loginResponse);
-        assertEquals(null, user.getLockedUntil());
-        assertEquals(0, user.getFailedLoginAttempts());
+        assertThrows(AccountDisabledException.class,
+                () -> authService.refresh(new RefreshRequest("raw-refresh-token")));
+        verify(refreshTokenService, never()).createRefreshToken(any());
     }
 
-    @Test
-    void refresh_shouldReturnRefreshToken()
-    {
-        when(refreshTokenService.consumeRefreshToken(refreshRequest.refreshToken()))
-                .thenReturn(user);
-
-        when(jwtTokenService.generateToken(user))
-                .thenReturn("access-token");
-        when(refreshTokenService.createRefreshToken(user))
-                .thenReturn("raw-refresh-token");
-
-        LoginResponse result = authService.refresh(refreshRequest);
-
-        assertEquals(result, loginResponse);
-    }
+    // ---------- logout ----------
 
     @Test
-    void logout_shouldLogout()
-    {
-        authService.logout(refreshRequest);
+    void logout_revokesRefreshToken() {
+        authService.logout(new RefreshRequest("raw-refresh-token"));
         verify(refreshTokenService).revokeRefreshToken("raw-refresh-token");
     }
 
-    private User activeUser() {
-        return User.builder()
-                .username("admin")
-                .passwordHash("$2a$10$hash")
-                .status(UserStatus.active)
-                .build();
+    private UserAccountResponse account(UserStatus status, int failedAttempts, LocalDateTime lockedUntil) {
+        return new UserAccountResponse(1L, "admin", HASH, status, failedAttempts, lockedUntil);
+    }
+
+    @Test
+    void everySignInIsWrittenToTheActivityLog() {
+        when(userService.findAccount("nobody")).thenReturn(java.util.Optional.empty());
+        assertThrows(InvalidCredentialsException.class,
+                () -> authService.login(new com.astronity.pos.auth.dto.LoginRequest("nobody", "x")));
+        verify(auditLogger).record(isNull(), eq(AuditAction.failed_signin), eq("user"), isNull(), eq("nobody"), eq(false), anyString());
+    }
+
+    @Test
+    void ordinalsReadNaturally() {
+        assertEquals("1st", AuthServiceImpl.ordinal(1));
+        assertEquals("2nd", AuthServiceImpl.ordinal(2));
+        assertEquals("3rd", AuthServiceImpl.ordinal(3));
+        assertEquals("5th", AuthServiceImpl.ordinal(5));
+        assertEquals("11th", AuthServiceImpl.ordinal(11));
+        assertEquals("22nd", AuthServiceImpl.ordinal(22));
     }
 }
