@@ -1,5 +1,6 @@
 package com.astronity.pos.auth.entity;
 
+import com.astronity.pos.user.entity.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

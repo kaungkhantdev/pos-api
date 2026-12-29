@@ -1,0 +1,14 @@
+package com.astronity.pos.auth.service;
+
+import com.astronity.pos.auth.dto.LoginRequest;
+import com.astronity.pos.auth.dto.LoginResponse;
+import com.astronity.pos.auth.dto.RefreshRequest;
+
+public interface AuthService {
+    // void register();
+    LoginResponse login(LoginRequest loginRequest);
+    LoginResponse refresh(RefreshRequest refreshRequest);
+    void logout(RefreshRequest refreshRequest);
+    // void forgotPassword(String token, String email);
+    // void resetPassword(String token, String email);
+}
