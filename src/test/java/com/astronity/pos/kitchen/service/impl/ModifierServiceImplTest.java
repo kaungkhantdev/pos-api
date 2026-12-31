@@ -236,6 +236,6 @@ public class ModifierServiceImplTest {
 
     private Ingredient activeIngredient()
     {
-        return Ingredient.builder().id(1L).build();
+        return Ingredient.builder().id(1L).store(Store.builder().id(1L).build()).build();
     }
 }

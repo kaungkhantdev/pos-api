@@ -28,9 +28,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class StaffServiceImpl implements StaffService {
-    /** the built-in role that can do everything (seeded in V3) */
-    static final String ADMIN = "Admin";
-
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
     private final RoleRepository roleRepository;
@@ -90,8 +87,8 @@ public class StaffServiceImpl implements StaffService {
         Role role = role(request.roleId());
 
         List<UserRole> current = userRoleRepository.findByUserIdAndStoreId(id, store.getId());
-        boolean wasAdmin = current.stream().anyMatch(ur -> isAdmin(ur.getRole()));
-        if (wasAdmin && !isAdmin(role)) {
+        boolean wasAdmin = current.stream().anyMatch(ur -> ur.getRole().isAdmin());
+        if (wasAdmin && !role.isAdmin()) {
             requireAnotherAdmin(user, store.getId());
         }
 
@@ -141,7 +138,7 @@ public class StaffServiceImpl implements StaffService {
         if (id.equals(currentUser.id())) {
             throw StaffException.badRequest("SELF", "You can't disable your own account");
         }
-        if (roleIds(id, storeId).stream().anyMatch(r -> isAdmin(role(r)))) {
+        if (roleIds(id, storeId).stream().anyMatch(r -> role(r).isAdmin())) {
             requireAnotherAdmin(user, storeId);
         }
         user.setStatus(UserStatus.disabled);
@@ -167,7 +164,7 @@ public class StaffServiceImpl implements StaffService {
         if (id.equals(currentUser.id())) {
             throw StaffException.badRequest("SELF", "You can't remove your own account");
         }
-        if (roleIds(id, storeId).stream().anyMatch(r -> isAdmin(role(r)))) {
+        if (roleIds(id, storeId).stream().anyMatch(r -> role(r).isAdmin())) {
             requireAnotherAdmin(user, storeId);
         }
         userRoleRepository.deleteByUserAndStore(id, storeId);
@@ -230,7 +227,7 @@ public class StaffServiceImpl implements StaffService {
         role.setName(name);
         role.setDescription(blankToEmpty(request.description()));
         // Admin always keeps every permission, so nobody locks the store out
-        List<String> wanted = isAdmin(role)
+        List<String> wanted = role.isAdmin()
                 ? permissionRepository.findAllByOrderByIdAsc().stream().map(Permission::getName).toList()
                 : request.permissions();
         setPermissions(role, wanted);
@@ -313,17 +310,13 @@ public class StaffServiceImpl implements StaffService {
 
     /** the store always keeps one active Admin */
     private void requireAnotherAdmin(User user, Long storeId) {
-        Role admin = roleRepository.findByNameIgnoreCase(ADMIN).orElse(null);
+        Role admin = roleRepository.findByNameIgnoreCase(Role.ADMIN).orElse(null);
         if (admin == null) return;
         long active = userRoleRepository.countActiveHolders(admin.getId(), storeId);
         boolean countsSelf = user.getStatus() == UserStatus.active;
         if (active - (countsSelf ? 1 : 0) < 1) {
             throw StaffException.conflict("LAST_ADMIN", user.getName() + " is the only active admin at this store");
         }
-    }
-
-    private static boolean isAdmin(Role role) {
-        return Boolean.TRUE.equals(role.getIsSystem()) && ADMIN.equalsIgnoreCase(role.getName());
     }
 
     private void checkUnique(StaffRequest request, Long id) {

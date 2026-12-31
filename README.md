@@ -172,6 +172,22 @@ order/
             ← entity ↔ DTO
 ```
 
+## Permissions
+
+Every controller method has a `@PreAuthorize` rule. Roles are held per store, so check the store that owns the data:
+
+| The request has | Rule |
+|---|---|
+| the store | `@PreAuthorize("@permissions.has(#storeId, 'reports')")` |
+| only a record's id | `@PreAuthorize("@permissions.hasFor('order', #id, 'void')")` |
+| data any staff member of the store needs | `@permissions.memberOf(#storeId)` or `@permissions.memberFor('product', #id)` |
+| several conditions | `@permissions.all(rule, rule)` (not `and` / `or`) |
+
+The rules are in `common/security/Permissions`, plus `StaffAccess` and `OrderAccess` for staff accounts and discounts.
+Don't use `hasRole` or `hasAuthority`: they ignore the store. A refusal is `403 MISSING_PERMISSION`.
+
+A new endpoint also needs a row in `EndpointPermissionTest`, which fails until it has one.
+
 ## Tests
 
 Tests use the same feature folders as the main code, with one flat folder per feature:

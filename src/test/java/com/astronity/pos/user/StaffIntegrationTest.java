@@ -1,7 +1,6 @@
 package com.astronity.pos.user;
 
 import com.astronity.pos.auth.service.AuditLogService;
-import com.astronity.pos.common.security.MissingPermissionException;
 import com.astronity.pos.common.security.Permissions;
 import com.astronity.pos.store.entity.Store;
 import com.astronity.pos.store.repository.StoreRepository;
@@ -159,8 +158,8 @@ class StaffIntegrationTest {
 
         assertEquals(List.of("discount", "pos"), staffService.myPermissions(nok.id(), store.getId()));
         signInAs(userRepository.findById(nok.id()).orElseThrow());
-        assertTrue(permissions.has(store.getId(), "discount"));
-        assertThrows(MissingPermissionException.class, () -> permissions.require(store.getId(), Permissions.VOID));
+        assertTrue(permissions.has(store.getId(), "discount").isGranted());
+        assertFalse(permissions.has(store.getId(), "void").isGranted());
     }
 
     @Test

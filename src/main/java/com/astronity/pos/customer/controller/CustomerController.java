@@ -11,6 +11,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,6 +24,7 @@ public class CustomerController {
 
     /** GET /api/v1/customer?storeId=1&search=anong&page=0&size=20 (search matches name, email or phone digits) */
     @GetMapping
+    @PreAuthorize("@permissions.has(#storeId, 'pos')")
     public ApiResponse<List<CustomerResponse>> getCustomers(
             @RequestParam Long storeId,
             @RequestParam(required = false) String search,
@@ -33,6 +35,7 @@ public class CustomerController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("@permissions.hasFor('customer', #id, 'pos')")
     public ApiResponse<CustomerResponse> getCustomer(@PathVariable Long id)
     {
         return ApiResponse.ok(customerService.getCustomerById(id));
@@ -40,6 +43,7 @@ public class CustomerController {
 
     /** Purchase History: paid orders, newest first */
     @GetMapping("/{id}/orders")
+    @PreAuthorize("@permissions.hasFor('customer', #id, 'pos')")
     public ApiResponse<List<CustomerOrderResponse>> getCustomerOrders(
             @PathVariable Long id,
             @ParameterObject @PageableDefault(size = 20, sort = "closedAt", direction = Sort.Direction.DESC) Pageable pageable
@@ -49,12 +53,14 @@ public class CustomerController {
     }
 
     @PostMapping
+    @PreAuthorize("@permissions.has(#request.storeId(), 'pos')")
     public ApiResponse<CustomerResponse> createCustomer(@Valid @RequestBody CustomerRequest request)
     {
         return ApiResponse.ok(customerService.createCustomer(request));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@permissions.hasFor('customer', #id, 'pos')")
     public ApiResponse<CustomerResponse> updateCustomer(
             @PathVariable Long id,
             @Valid @RequestBody CustomerRequest request
@@ -65,6 +71,7 @@ public class CustomerController {
 
     /** past orders are kept as walk-ins */
     @DeleteMapping("/{id}")
+    @PreAuthorize("@permissions.hasFor('customer', #id, 'pos')")
     public ApiResponse<Void> deleteCustomer(@PathVariable Long id)
     {
         customerService.deleteCustomer(id);

@@ -125,6 +125,7 @@ public class DiningTableServiceImpl implements DiningTableService {
             throw new TableNotAvailableException(table.getName());
         }
         Customer customer = customerRepository.findById(request.customerId())
+                .filter(c -> c.getStore().getId().equals(table.getStore().getId()))
                 .orElseThrow(() -> new CustomerNotFoundException(request.customerId()));
         table.setReservedFor(request.reservedFor());
         table.setReservedCustomer(customer);

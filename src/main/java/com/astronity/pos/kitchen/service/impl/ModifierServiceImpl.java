@@ -31,7 +31,7 @@ public class ModifierServiceImpl implements ModifierService {
     @Override
     @Transactional
     public ModifierResponse createModifier(ModifierRequest request) {
-        Ingredient ingredient = findIngredient(request.ingredientId());
+        Ingredient ingredient = findIngredient(request.storeId(), request.ingredientId());
         Store store = storeRepository.findById(request.storeId())
                 .orElseThrow(() ->  new StoreNotFoundException(request.storeId()));
 
@@ -53,7 +53,7 @@ public class ModifierServiceImpl implements ModifierService {
     public ModifierResponse updateModifier(Long id, ModifierRequest request) {
         Modifier modifier = modifierRepository.findById(id)
                 .orElseThrow(() -> new ModifierNotFoundException(id));
-        Ingredient ingredient = findIngredient(request.ingredientId());
+        Ingredient ingredient = findIngredient(request.storeId(), request.ingredientId());
         Store store = storeRepository.findById(request.storeId())
                 .orElseThrow(() ->  new StoreNotFoundException(request.storeId()));
 
@@ -68,11 +68,12 @@ public class ModifierServiceImpl implements ModifierService {
     }
 
     /** null when the modifier uses no ingredient */
-    private Ingredient findIngredient(Long id) {
+    private Ingredient findIngredient(Long storeId, Long id) {
         if (id == null) {
             return null;
         }
         return ingredientRepository.findById(id)
+                .filter(i -> i.getStore().getId().equals(storeId))
                 .orElseThrow(() -> new IngredientNotFoundException(id));
     }
 

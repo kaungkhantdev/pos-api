@@ -21,6 +21,9 @@ import java.time.LocalDateTime;
 @Builder
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Role {
+    /** the built-in role that can do everything (seeded in V3) */
+    public static final String ADMIN = "Admin";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -41,4 +44,8 @@ public class Role {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    public boolean isAdmin() {
+        return Boolean.TRUE.equals(isSystem) && ADMIN.equalsIgnoreCase(name);
+    }
 }
