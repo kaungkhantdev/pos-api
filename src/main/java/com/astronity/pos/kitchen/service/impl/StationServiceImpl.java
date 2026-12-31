@@ -34,6 +34,7 @@ public class StationServiceImpl implements StationService {
         Store store = storeRepository.findById(request.storeId())
                 .orElseThrow(() -> new StoreNotFoundException(request.storeId()));
         Printer printer = printerRepository.findById(request.printerId())
+                .filter(p -> p.getStore().getId().equals(store.getId()))
                 .orElseThrow(() -> new PrinterNotFoundException(request.printerId()));
         Station station = Station.builder()
                 .store(store)
@@ -54,6 +55,7 @@ public class StationServiceImpl implements StationService {
         Store store = storeRepository.findById(request.storeId())
                 .orElseThrow(() -> new StoreNotFoundException(request.storeId()));
         Printer printer = printerRepository.findById(request.printerId())
+                .filter(p -> p.getStore().getId().equals(store.getId()))
                 .orElseThrow(() -> new PrinterNotFoundException(request.printerId()));
 
         existingStation.setName(request.name());

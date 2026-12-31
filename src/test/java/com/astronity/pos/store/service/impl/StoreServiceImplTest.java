@@ -6,6 +6,10 @@ import com.astronity.pos.store.entity.Store;
 import com.astronity.pos.store.exception.StoreNotFoundException;
 import com.astronity.pos.store.mapper.StoreMapper;
 import com.astronity.pos.store.repository.StoreRepository;
+import com.astronity.pos.common.security.CurrentUser;
+import com.astronity.pos.user.entity.Role;
+import com.astronity.pos.user.repository.RoleRepository;
+import com.astronity.pos.user.repository.UserRoleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,6 +31,13 @@ public class StoreServiceImplTest {
     @Mock
     StoreRepository storeRepository;
 
+    @Mock
+    RoleRepository roleRepository;
+    @Mock
+    UserRoleRepository userRoleRepository;
+    @Mock
+    CurrentUser currentUser;
+
     StoreServiceImpl storeService;
     Store store;
     StoreRequest storeRequest;
@@ -37,7 +48,10 @@ public class StoreServiceImplTest {
         storeMapper = new StoreMapper();
         storeService = new StoreServiceImpl(
                 storeRepository,
-                storeMapper
+                storeMapper,
+                roleRepository,
+                userRoleRepository,
+                currentUser
         );
         store = activeStore();
         storeRequest = activeStoreRequest();
@@ -48,6 +62,8 @@ public class StoreServiceImplTest {
     {
         when(storeRepository.save(any(Store.class)))
                 .thenAnswer(invocation ->  invocation.getArgument(0));
+        when(roleRepository.findByNameIgnoreCase("Admin"))
+                .thenReturn(Optional.of(Role.builder().name("Admin").isSystem(true).build()));
         StoreResponse result = storeService.createStore(storeRequest);
         ArgumentCaptor<Store> captor = ArgumentCaptor.forClass(Store.class);
         verify(storeRepository).save(captor.capture());

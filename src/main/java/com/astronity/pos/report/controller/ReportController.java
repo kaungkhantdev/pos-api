@@ -6,6 +6,7 @@ import com.astronity.pos.report.dto.ReportPeriod;
 import com.astronity.pos.report.dto.ReportResponse;
 import com.astronity.pos.report.service.ReportService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,6 +16,7 @@ public class ReportController {
     private final ReportService reportService;
 
     @GetMapping("dashboard")
+    @PreAuthorize("@permissions.has(#storeId, 'reports')")
     public ApiResponse<DashboardResponse> dashboard(@RequestParam Long storeId)
     {
         return ApiResponse.ok(reportService.dashboard(storeId));
@@ -22,6 +24,7 @@ public class ReportController {
 
     /** period: today | week | month | year */
     @GetMapping("reports")
+    @PreAuthorize("@permissions.has(#storeId, 'reports')")
     public ApiResponse<ReportResponse> report(
             @RequestParam Long storeId,
             @RequestParam(defaultValue = "month") ReportPeriod period

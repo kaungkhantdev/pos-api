@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,6 +23,7 @@ public class ProductController {
     private final ProductService productService;
 
     @GetMapping
+    @PreAuthorize("@permissions.memberOf(#storeId)")
     public ApiResponse<List<ProductResponse>> getProducts(
             @RequestParam Long storeId,
             @RequestParam(required = false) String search,
@@ -36,6 +38,7 @@ public class ProductController {
     }
 
     @PostMapping
+    @PreAuthorize("@permissions.has(#request.storeId(), 'menu')")
     public ApiResponse<ProductResponse> createProduct(
             @Valid @RequestBody ProductRequest request,
             @AuthenticationPrincipal Jwt jwt
@@ -45,18 +48,21 @@ public class ProductController {
     }
 
     @GetMapping("{id}")
+    @PreAuthorize("@permissions.memberFor('product', #id)")
     public ApiResponse<ProductResponse> getProduct(@PathVariable Long id)
     {
         return ApiResponse.ok(productService.getProductById(id));
     }
 
     @PutMapping("{id}")
+    @PreAuthorize("@permissions.hasFor('product', #id, 'menu')")
     public ApiResponse<ProductResponse> updateProduct(@PathVariable Long id, @Valid @RequestBody ProductRequest request)
     {
         return ApiResponse.ok(productService.updateProduct(id, request));
     }
 
     @DeleteMapping("{id}")
+    @PreAuthorize("@permissions.hasFor('product', #id, 'menu')")
     public ApiResponse<Void> deleteProduct(@PathVariable Long id)
     {
         productService.deleteProduct(id);

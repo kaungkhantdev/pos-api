@@ -8,6 +8,11 @@ import com.astronity.pos.store.mapper.StoreMapper;
 import com.astronity.pos.store.repository.StoreRepository;
 import com.astronity.pos.store.service.StoreService;
 import jakarta.transaction.Transactional;
+import com.astronity.pos.common.security.CurrentUser;
+import com.astronity.pos.user.entity.Role;
+import com.astronity.pos.user.entity.UserRole;
+import com.astronity.pos.user.repository.RoleRepository;
+import com.astronity.pos.user.repository.UserRoleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -16,8 +21,13 @@ import org.springframework.stereotype.Service;
 public class StoreServiceImpl implements StoreService {
     private final StoreRepository storeRepository;
     private final StoreMapper storeMapper;
+    private final RoleRepository roleRepository;
+    private final UserRoleRepository userRoleRepository;
+    private final CurrentUser currentUser;
 
+    /** whoever opens a store becomes its first Admin; without a role there, nobody could use it */
     @Override
+    @Transactional
     public StoreResponse createStore(StoreRequest request) {
         Store store = Store.builder()
                 .name(request.name())
@@ -36,7 +46,15 @@ public class StoreServiceImpl implements StoreService {
                 .autoPrintTicket(request.autoPrintTicket())
                 .openDrawerOnCash(request.openDrawerOnCash())
                 .build();
-        return storeMapper.toStoreResponse(storeRepository.save(store));
+        Store saved = storeRepository.save(store);
+
+        UserRole firstAdmin = new UserRole();
+        firstAdmin.setUser(currentUser.reference());
+        firstAdmin.setRole(roleRepository.findByNameIgnoreCase(Role.ADMIN).orElseThrow());
+        firstAdmin.setStore(saved);
+        firstAdmin.setGrantedId(currentUser.reference());
+        userRoleRepository.save(firstAdmin);
+        return storeMapper.toStoreResponse(saved);
     }
 
     @Override

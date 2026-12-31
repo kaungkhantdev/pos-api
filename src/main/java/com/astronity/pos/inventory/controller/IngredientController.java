@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,6 +25,7 @@ public class IngredientController {
     private final IngredientService ingredientService;
 
     @GetMapping
+    @PreAuthorize("@permissions.has(#storeId, 'inventory')")
     public ApiResponse<List<IngredientResponse>> getIngredients(
             @RequestParam Long storeId,
             @ParameterObject
@@ -34,12 +36,14 @@ public class IngredientController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("@permissions.hasFor('ingredient', #id, 'inventory')")
     public ApiResponse<IngredientResponse> getIngredient(@PathVariable Long id)
     {
         return ApiResponse.ok(ingredientService.getIngredientById(id));
     }
 
     @PostMapping
+    @PreAuthorize("@permissions.has(#request.storeId(), 'inventory')")
     public ApiResponse<IngredientResponse> createIngredient(
             @Valid @RequestBody CreateIngredientRequest request,
             @AuthenticationPrincipal Jwt jwt
@@ -49,6 +53,7 @@ public class IngredientController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@permissions.hasFor('ingredient', #id, 'inventory')")
     public ApiResponse<IngredientResponse> updateIngredient(
             @PathVariable Long id,
             @Valid @RequestBody UpdateIngredientRequest request
@@ -58,6 +63,7 @@ public class IngredientController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@permissions.hasFor('ingredient', #id, 'inventory')")
     public ApiResponse<Void> deleteIngredient(@PathVariable Long id)
     {
         ingredientService.deleteIngredient(id);
@@ -65,6 +71,7 @@ public class IngredientController {
     }
 
     @GetMapping("/options")
+    @PreAuthorize("@permissions.memberOf(#storeId)")
     public ApiResponse<List<IngredientOptionResponse>> getIngredientOptionsByStoreId(@RequestParam("storeId") Long storeId)
     {
         return ApiResponse.ok(ingredientService.getIngredientOptionsByStoreId(storeId));

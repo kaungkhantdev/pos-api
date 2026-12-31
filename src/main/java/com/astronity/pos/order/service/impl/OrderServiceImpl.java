@@ -3,7 +3,6 @@ package com.astronity.pos.order.service.impl;
 import com.astronity.pos.common.audit.AuditAction;
 import com.astronity.pos.common.audit.AuditLogger;
 import com.astronity.pos.common.security.CurrentUser;
-import com.astronity.pos.common.security.Permissions;
 import com.astronity.pos.customer.entity.Customer;
 import com.astronity.pos.customer.exception.CustomerNotFoundException;
 import com.astronity.pos.customer.repository.CustomerRepository;
@@ -65,7 +64,6 @@ public class OrderServiceImpl implements OrderService {
     private final OrderCalculator orderCalculator;
     private final StockLedger stockLedger;
     private final CurrentUser currentUser;
-    private final Permissions permissions;
     private final AuditLogger auditLogger;
     private final OrderMapper orderMapper;
 
@@ -121,7 +119,6 @@ public class OrderServiceImpl implements OrderService {
         if (request.items().isEmpty() && request.orderType() != OrderType.dine_in) {
             throw new InvalidOrderException("Add at least one item");
         }
-        requireDiscountPermission(store.getId(), request, null);
 
         Order order = Order.builder()
                 .store(store)
@@ -168,7 +165,6 @@ public class OrderServiceImpl implements OrderService {
         Order order = find(id);
         requireOpen(order, "it can't be edited");
         Store store = order.getStore();
-        requireDiscountPermission(store.getId(), request, order);
 
         order.setCustomer(customer(store, request.customerId()));
         order.setGuests(request.guests());
@@ -318,7 +314,6 @@ public class OrderServiceImpl implements OrderService {
     public OrderResponse voidItem(Long id, Long itemId, VoidRequest request) {
         Order order = find(id);
         requireOpen(order, "refund it instead");
-        permissions.require(order.getStore().getId(), Permissions.VOID);
         OrderItem item = order.getItems().stream().filter(i -> i.getId().equals(itemId)).findFirst()
                 .orElseThrow(() -> new InvalidOrderException("Item " + itemId + " isn't on this order"));
         if (item.isVoid()) {
@@ -349,7 +344,6 @@ public class OrderServiceImpl implements OrderService {
     public OrderResponse voidOrder(Long id, VoidRequest request) {
         Order order = find(id);
         requireOpen(order, "refund it instead");
-        permissions.require(order.getStore().getId(), Permissions.VOID);
         if (order.paidAmount().signum() > 0) {
             throw new InvalidOrderException("Part of this order is paid; refund it instead");
         }
@@ -379,7 +373,6 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public OrderResponse refund(Long id, RefundRequest request) {
         Order order = find(id);
-        permissions.require(order.getStore().getId(), Permissions.VOID);
         if (order.getStatus() != OrderStatus.paid && order.getStatus() != OrderStatus.completed) {
             throw new InvalidOrderException("Only a paid order can be refunded; void unpaid items instead");
         }
@@ -590,20 +583,6 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.toResponse(order, delivery, receipt);
     }
 
-    /** a new or changed discount needs the discount permission */
-    private void requireDiscountPermission(Long storeId, OrderRequest request, Order current) {
-        BigDecimal value = discountValue(request);
-        if (value.signum() == 0) {
-            return;
-        }
-        boolean unchanged = current != null
-                && current.getDiscountType() == request.discountType()
-                && current.getDiscountValue().compareTo(value) == 0;
-        if (!unchanged) {
-            permissions.require(storeId, Permissions.DISCOUNT);
-        }
-    }
-
     private static void requireOpen(Order order, String what) {
         if (CLOSED.contains(order.getStatus())) {
             throw new OrderClosedException(order.getOrderNo(), what);
@@ -615,13 +594,11 @@ public class OrderServiceImpl implements OrderService {
     }
 
     private static BigDecimal discountValue(OrderRequest request) {
-        if (request.discountType() == null || request.discountValue() == null) {
-            return BigDecimal.ZERO;
-        }
-        if (request.discountType() == DiscountType.percent && request.discountValue().compareTo(BigDecimal.valueOf(100)) > 0) {
+        BigDecimal value = request.discountOrZero();
+        if (request.discountType() == DiscountType.percent && value.compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new InvalidOrderException("A percentage discount can be at most 100%");
         }
-        return money(request.discountValue());
+        return value;
     }
 
     private static BigDecimal money(BigDecimal value) {
