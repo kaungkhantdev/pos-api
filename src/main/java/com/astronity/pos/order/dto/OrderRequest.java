@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 /**
@@ -46,4 +47,10 @@ public record OrderRequest(
 
         @Size(max = 255, message = "Note must be at most 255 characters")
         String note
-) {}
+) {
+    /** the discount as it is saved: 0 without a type or a value */
+    public BigDecimal discountOrZero() {
+        return discountType == null || discountValue == null
+                ? BigDecimal.ZERO : discountValue.setScale(2, RoundingMode.HALF_UP);
+    }
+}

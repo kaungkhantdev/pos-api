@@ -2,6 +2,7 @@ package com.astronity.pos.common.exception;
 
 import com.astronity.pos.common.response.ApiError;
 import com.astronity.pos.common.response.ApiResponse;
+import com.astronity.pos.common.security.PermissionDecision;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -20,6 +21,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import java.util.List;
 
 @RestControllerAdvice
@@ -74,9 +76,13 @@ public class GlobalExceptionHandler {
         return fail(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Sign in to continue");
     }
 
-    // Signed in, but not allowed
+    // Signed in, but not allowed. A @PreAuthorize rule says what is missing
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ApiResponse<Void>> handleForbidden(AccessDeniedException ex) {
+        if (ex instanceof AuthorizationDeniedException denied
+                && denied.getAuthorizationResult() instanceof PermissionDecision decision) {
+            return fail(HttpStatus.FORBIDDEN, "MISSING_PERMISSION", decision.getReason());
+        }
         return fail(HttpStatus.FORBIDDEN, "FORBIDDEN", "You don't have permission to do this");
     }
 

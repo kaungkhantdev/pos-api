@@ -12,6 +12,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,6 +24,7 @@ public class CategoryController {
     private final CategoryService categoryService;
 
     @GetMapping
+    @PreAuthorize("@permissions.memberOf(#storeId)")
     public ApiResponse<List<CategoryListResponse>> getCategories(
             @RequestParam Long storeId,
             @RequestParam(required = false) String search,
@@ -35,18 +37,21 @@ public class CategoryController {
     }
 
     @PostMapping
+    @PreAuthorize("@permissions.has(#request.storeId(), 'menu')")
     public ApiResponse<CategoryResponse> createCategory(@Valid @RequestBody CategoryRequest request)
     {
         return ApiResponse.ok(categoryService.createCategory(request));
     }
 
     @GetMapping("{id}")
+    @PreAuthorize("@permissions.memberFor('category', #id)")
     public ApiResponse<CategoryResponse> getCategory(@PathVariable Long id)
     {
         return ApiResponse.ok(categoryService.getCategoryById(id));
     }
 
     @PutMapping("{id}")
+    @PreAuthorize("@permissions.all(@permissions.hasFor('category', #id, 'menu'), @permissions.has(#request.storeId(), 'menu'))")
     public ApiResponse<CategoryResponse> updateCategory(
             @PathVariable Long id,
             @Valid @RequestBody CategoryRequest request
@@ -56,6 +61,7 @@ public class CategoryController {
     }
 
     @DeleteMapping("{id}")
+    @PreAuthorize("@permissions.hasFor('category', #id, 'menu')")
     public ApiResponse<Void> deleteCategory(@PathVariable Long id)
     {
         categoryService.deleteCategory(id);
@@ -63,6 +69,7 @@ public class CategoryController {
     }
 
     @GetMapping("/options")
+    @PreAuthorize("@permissions.memberOf(#storeId)")
     public ApiResponse<List<CategoryOptionResponse>> getCategoryOptions(
             @RequestParam("storeId") Long storeId
     ) {

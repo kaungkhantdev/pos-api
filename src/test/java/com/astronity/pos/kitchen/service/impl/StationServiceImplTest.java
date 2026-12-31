@@ -214,6 +214,7 @@ public class StationServiceImplTest {
     {
         return Printer.builder()
                 .id(1L)
+                .store(Store.builder().id(1L).build())
                 .name("ActivePrinter")
                 .build();
     };

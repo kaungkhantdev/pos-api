@@ -150,7 +150,7 @@ public class DiningTableServiceImplTest {
     @Test
     public void reserve_holdsTheTableForTheCustomer() {
         DiningTable t1 = table(1, "T1", DiningTableStatus.available);
-        Customer anong = Customer.builder().id(3L).fullName("Anong P.").build();
+        Customer anong = Customer.builder().id(3L).store(store).fullName("Anong P.").build();
         when(diningTableRepository.findById(1L)).thenReturn(Optional.of(t1));
         when(customerRepository.findById(3L)).thenReturn(Optional.of(anong));
         LocalDateTime at = LocalDateTime.now().plusHours(2);
